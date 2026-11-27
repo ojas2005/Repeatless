@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://repeatless:local-demo-only@db:5432/repeatless
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: repeatless
+      POSTGRES_PASSWORD: local-demo-only
+      POSTGRES_DB: repeatless
+    volumes:
+      - repeatless-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U repeatless -d repeatless"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+volumes:
+  repeatless-db:

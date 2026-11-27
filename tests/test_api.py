@@ -7,7 +7,7 @@ from repeatless.api import create_app
 from repeatless.database import make_engine
 
 
-class ApiTests(unittest.TestCase):
+class ApiFixture(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.engine = make_engine("sqlite:///" + str(Path(self.temp.name) / "test.db"))
@@ -22,6 +22,8 @@ class ApiTests(unittest.TestCase):
     def invoice(self):
         return next(p for p in self.client.get("/api/workspace").json()["patterns"] if p["name"] == "Keep invoices moving")
 
+
+class ApiTests(ApiFixture):
     def test_refinement_backtests_and_rejects_stale_version(self):
         p = self.invoice()
         url = f"/api/patterns/{p['id']}/recipe"
