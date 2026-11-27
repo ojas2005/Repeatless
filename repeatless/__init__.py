@@ -1,0 +1,1 @@
+"""Repeatless deterministic discovery foundation."""
