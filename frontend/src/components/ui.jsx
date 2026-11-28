@@ -108,6 +108,7 @@ export function Modal({
   onClose,
   children,
   drawer = false,
+  className = "",
   label,
   error,
 }) {
@@ -124,7 +125,7 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content
-          className={drawer ? "drawer" : "modal"}
+          className={`${drawer ? "drawer" : "modal"} ${className}`}
           aria-describedby={undefined}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement;

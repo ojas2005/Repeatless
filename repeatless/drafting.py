@@ -81,14 +81,19 @@ def draft(pattern, backtest, examples):
     payload = {"mined_recipe": pattern.recipe, "repetitions": pattern.support_count,
                "consistency": round(pattern.consistency, 2), "backtest": {k: backtest[k] for k in ("would_fire", "matched", "wrong_fires")},
                "redacted_examples": examples[:3]}
+    result = structured_response(INSTRUCTIONS, payload, SCHEMA, "recipe_draft")
+    return {"name": result["name"][:80], "explanation": result["explanation"][:400],
+            "recipe": accept(result["recipe"], pattern.recipe), "model": model()}
+
+
+def structured_response(instructions, payload, schema, name):
+    """Shared Responses API transport. Callers independently validate every result."""
     response = httpx.post("https://api.openai.com/v1/responses", timeout=90,
                           headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]},
-                          json={"model": model(), "instructions": INSTRUCTIONS, "input": json.dumps(payload),
-                                "text": {"format": {"type": "json_schema", "name": "recipe_draft", "strict": True, "schema": SCHEMA}}})
+                          json={"model": model(), "instructions": instructions, "input": json.dumps(payload),
+                                "text": {"format": {"type": "json_schema", "name": name, "strict": True, "schema": schema}}})
     if response.status_code >= 400:
         raise RuntimeError(f"OpenAI returned {response.status_code}: {response.text[:200]}")
     text = next(c["text"] for item in response.json()["output"] if item["type"] == "message"
                 for c in item["content"] if c["type"] == "output_text")
-    result = json.loads(text)
-    return {"name": result["name"][:80], "explanation": result["explanation"][:400],
-            "recipe": accept(result["recipe"], pattern.recipe), "model": model()}
+    return json.loads(text)

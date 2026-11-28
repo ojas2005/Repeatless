@@ -18,7 +18,7 @@ from sqlalchemy import delete, insert, select, update
 from . import connectors, drafting
 from . import database as db
 from .backtest import backtest
-from .miner import mine, mine_daily
+from .miner import Pattern, mine, mine_daily
 from .models import Event
 from .recipes import validate_recipe
 from .seed import generate_history
@@ -122,7 +122,16 @@ def title_for(pattern):
 
 def get_patterns(conn):
     history = load_events(conn)
-    return history, mine(history) + mine_daily(history, datetime.now().astimezone().tzinfo)
+    patterns = mine(history) + mine_daily(history, datetime.now().astimezone().tzinfo)
+    for record in conn.execute(select(db.recipes, db.drafts.c.data).join(db.drafts, db.recipes.c.id == db.drafts.c.id)).mappings():
+        if record["data"].get("source") != "assistant":
+            continue
+        result = backtest(record["spec"], history, "demo")
+        pattern = Pattern(record["id"], "demo", record["data"]["name"], result["matched"],
+                          result["matched"] / max(result["would_fire"], 1), 0, record["spec"], [], [])
+        pattern.source = "assistant"
+        patterns.append(pattern)
+    return history, patterns
 
 
 def reconcile(conn):
@@ -147,8 +156,13 @@ def describe(conn, pattern, history):
     live = any(by_id[id]["features"].get("live") for id in pattern.trigger_event_ids)
     draft = conn.execute(select(db.drafts.c.data).where(db.drafts.c.id == pattern.id)).scalar_one_or_none()
     name = draft["name"] if draft else title_for(pattern) if not live or spec["trigger"]["app"] == "schedule" else pattern.name.capitalize()
-    return {**pattern.to_dict(), "name": name, "recipe": spec, "live": live,
+    source = (draft or {}).get("source", "mined")
+    if source == "assistant":
+        needed = {spec["trigger"]["app"]} | {a["app"] for a in spec["actions"]}
+        live = needed - {"schedule"} <= connectors.live_apps(conn)
+    return {**pattern.to_dict(), "source": source, "name": name, "recipe": spec, "live": live,
             "explanation": draft["explanation"] if draft else None,
+            "schedule_timezone": str(datetime.now().astimezone().tzinfo) if spec["trigger"]["app"] == "schedule" else None,
             "version": record["version"], "status": record["status"], "backtest": result,
             "apps": list(dict.fromkeys([spec["trigger"]["app"]] + [a["app"] for a in spec["actions"]])),
             "evidence": [[by_id[id] for id in row] for row in pattern.evidence],
@@ -320,6 +334,8 @@ def create_app(engine=None):
                 reconcile(conn)
         return {"connected": app_id, "mode": "demo"}
 
+    from .assistant import install_routes as install_assistant
+    install_assistant(app, engine)
     from .execution import install_routes
     install_routes(app, engine)
     frontend = Path(__file__).resolve().parent.parent / "frontend" / "dist"

@@ -44,6 +44,18 @@ How live execution works:
 - Historical replays are always simulated. The server polls connected accounts every `SYNC_SECONDS` (default 60), or on `POST /api/sync`; new matching activity creates a proposal for approved recipes. Confirming a proposal runs it on your real accounts. A recipe switched to `live` (`POST /api/patterns/{id}/approve` with `"mode": "live"`, only after shadow mode) runs without asking.
 - Every dispatch checks the global pause. Runs are marked executing before dispatch (no double sends), HTTP calls retry with backoff, and failures are recorded in the run log with the actions completed so far. Undo removes labels, restores the inbox, deletes created events and Slack messages; forwards cannot be recalled.
 
+## Create automations from chat
+
+Choose **Create with chat** in a page header. Describe the routine with exact recipients, labels and channels, answer any clarification, then review the trigger, actions and backtest. **Save as draft** opens the existing review drawer; **Edit** requests a fresh proposal and **Discard** removes the unsaved proposal. Saved recipes appear in Discover and Automations as **Created from chat**, survive sync/restarts, and start as version 1 drafts.
+
+The assistant needs `OPENAI_API_KEY` (optionally `OPENAI_MODEL`). Without a key, the panel explains setup and other features continue working. It sees chat and allowed capabilities, never tokens, stored email bodies or activity records. Safety checks run independently of the model:
+
+- Only connected apps and granted permissions are available. Connections made before grant metadata was stored stay closed until their next token refresh records the granted scopes (within about an hour); demo mode uses demo-connected apps.
+- Recipes must pass the strict allowlist, contain at most 10 actions, and use only recipient emails, channels and labels typed literally in user messages (case-insensitive). Assistant replies cannot authorize destinations. Quoted subjects and senders are untrusted data.
+- Saving rechecks permissions and never executes. Shadow approval precedes live mode, wrong fires require acknowledgment, global pause blocks dispatch, and historical replays remain simulated.
+
+Chat recipes have no mined evidence. Backtests compare against stored history; no matching triggers does not establish reliability. Daily/weekday times use the server's local timezone shown in the UI, and schedule backtests verify the entire action chain. Existing connector limits apply: emails have a fixed body and calendar holds are created for tomorrow at the execution hour. Tests use fake model outputs and synthetic accounts only.
+
 ## Try the complete demo
 
 1. Open **Keep invoices moving** from Discover.

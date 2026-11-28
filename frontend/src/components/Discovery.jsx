@@ -171,6 +171,9 @@ export default function Discovery({
               </div>
               <AppFlow apps={featured.apps} />
               <h2>{featured.name}</h2>
+              {featured.source === "assistant" && (
+                <span className="assistant-origin">Created from chat</span>
+              )}
               <p>{describePattern(featured)}</p>
               <div className="feature-meta">
                 <span>
@@ -245,6 +248,11 @@ export default function Discovery({
                         <button onClick={() => openPattern(p)}>{p.name}</button>
                         <Status value={p.status} />
                       </h3>
+                      {p.source === "assistant" && (
+                        <span className="assistant-origin">
+                          Created from chat
+                        </span>
+                      )}
                       <p>{describePattern(p)}</p>
                     </div>
                     <div className="row-activity">

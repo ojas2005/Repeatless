@@ -41,7 +41,7 @@ export function Automations({
       </div>
       <div className="automation-list">
         {data.patterns
-          .filter((p) => p.status !== "draft")
+          .filter((p) => p.status !== "draft" || p.source === "assistant")
           .map((p) => (
             <motion.article
               initial={{ opacity: 0, y: 10 }}
@@ -52,6 +52,9 @@ export function Automations({
               <AppFlow apps={p.apps} />
               <div className="grow">
                 <h3>{p.name}</h3>
+                {p.source === "assistant" && (
+                  <span className="assistant-origin">Created from chat</span>
+                )}
                 <p>
                   Version {p.version} · Every run requires your confirmation
                 </p>
@@ -96,7 +99,9 @@ export function Automations({
             </motion.article>
           ))}
       </div>
-      {!data.patterns.some((p) => p.status !== "draft") && (
+      {!data.patterns.some(
+        (p) => p.status !== "draft" || p.source === "assistant",
+      ) && (
         <Empty
           title="Your first automation is waiting"
           text="Explore a pattern and approve its recipe in shadow mode. You’ll review every proposed run."

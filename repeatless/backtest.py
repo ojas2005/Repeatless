@@ -1,6 +1,6 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
-from .miner import daily_actions, following_actions, habit_key, last_day, on_time, schedule_days, signature
+from .miner import action_from_event, daily_actions, following_actions, habit_key, last_day, on_time, schedule_days, signature
 from .recipes import ACTION_MINUTES, matches, validate_recipe
 
 
@@ -37,6 +37,8 @@ def backtest_daily(spec, events, user_id, expected, tz=None):
     """Each scheduled day either matches the habit (on time) or is a wrong fire."""
     tz = tz or datetime.now().astimezone().tzinfo
     rule, time = spec["trigger"]["filter"]["days"], spec["trigger"]["filter"]["time"]
+    if not expected or len(spec["actions"]) > 1:
+        return backtest_schedule(spec, events, user_id, expected, tz)
     seen = daily_actions(events, tz).get((user_id, habit_key(spec["actions"][0])), {})
     hits = {d: v for d, v in seen.items() if on_time(v[0], time)}
     days = schedule_days(min(hits), last_day(events, tz, time), rule) if hits else []
@@ -46,5 +48,41 @@ def backtest_daily(spec, events, user_id, expected, tz=None):
     minutes = ACTION_MINUTES[spec["actions"][0]["op"]] * len(spec["actions"])
     return {"would_fire": len(fired), "matched": len(fired) - len(wrong), "wrong_fires": len(wrong),
             "misses": len(expected - matched_ids), "minutes_saved": round((len(fired) - len(wrong)) * minutes, 2),
+            "fired_event_ids": fired, "wrong_fire_event_ids": wrong,
+            "missed_event_ids": sorted(expected - matched_ids), "window_minutes": 0}
+
+
+def backtest_schedule(spec, events, user_id, expected, tz):
+    """Unmined schedules replay the whole available history, including days with no matches.
+
+    A match requires all requested actions, in order, by one actor around the scheduled time.
+    Text must match exactly; a partial chain never earns savings.
+    """
+    events = sorted((e for e in events if e.user_id == user_id), key=lambda e: (e.occurred_at, e.id))
+    filters = spec["trigger"]["filter"]
+    days = []
+    if events:
+        start = events[0].occurred_at.astimezone(tz)
+        first = start.date() + timedelta(days=int(start.strftime("%H:%M") > filters["time"]))
+        days = schedule_days(first, last_day(events, tz, filters["time"]), filters["days"])
+    wanted = [signature(a) for a in spec["actions"]]
+    matched, matched_ids = set(), set()
+    for day in days:
+        actors = {}
+        for event in events:
+            local = event.occurred_at.astimezone(tz)
+            action = action_from_event(event)
+            if local.date() == day and on_time(local, filters["time"]) and action and not event.features.get("source_key"):
+                actors.setdefault(event.actor, []).append((event.id, signature(action)))
+        for observed in actors.values():
+            if [s for _, s in observed] == wanted:
+                matched.add(day)
+                matched_ids.update(i for i, _ in observed)
+                break
+    fired = [f"schedule:{d}" for d in days]
+    wrong = [f"schedule:{d}" for d in days if d not in matched]
+    return {"would_fire": len(fired), "matched": len(matched), "wrong_fires": len(wrong),
+            "misses": len(expected - matched_ids),
+            "minutes_saved": round(len(matched) * sum(ACTION_MINUTES[a["op"]] for a in spec["actions"]), 2),
             "fired_event_ids": fired, "wrong_fire_event_ids": wrong,
             "missed_event_ids": sorted(expected - matched_ids), "window_minutes": 0}

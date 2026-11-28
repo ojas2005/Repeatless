@@ -17,6 +17,7 @@ import {
 import { Sidebar, Topbar, PageTitle } from "./components/Layout";
 import { useTheme } from "./lib/theme";
 import Discovery from "./components/Discovery";
+import AssistantPanel from "./components/AssistantPanel";
 import PatternDetail from "./components/PatternDetail";
 import {
   Automations,
@@ -48,6 +49,7 @@ export default function App() {
     [ack, setAck] = useState(false),
     [deleteApp, setDeleteApp] = useState(null),
     [help, setHelp] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
   const reduce = useReducedMotion();
   const { theme, setTheme, resolvedTheme } = useTheme();
   const [collapsed, setCollapsed] = useState(false);
@@ -235,7 +237,10 @@ export default function App() {
                 exit={{ opacity: 0, y: reduce ? 0 : -6 }}
                 transition={{ duration: reduce ? 0 : 0.22 }}
               >
-                <PageTitle view={view} />
+                <PageTitle
+                  view={view}
+                  onCreate={() => setAssistantOpen(true)}
+                />
                 {view === "Discover" && (
                   <Discovery
                     data={data}
@@ -253,6 +258,20 @@ export default function App() {
             </AnimatePresence>
           )}
         </div>
+        <AssistantPanel
+          open={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+          available={!!data?.gpt?.available}
+          onConnections={() => {
+            setAssistantOpen(false);
+            navigate("Connections");
+          }}
+          onSaved={async (pattern) => {
+            await refresh();
+            setAssistantOpen(false);
+            openPattern(pattern);
+          }}
+        />
         <PatternDetail
           pattern={pattern}
           onClose={() => {
