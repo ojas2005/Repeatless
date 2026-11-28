@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, BarChart3, X } from "lucide-react";
+import { ArrowUpRight, X } from "lucide-react";
 
 const shortDate = (value) =>
   new Date(value).toLocaleDateString(undefined, {
@@ -55,11 +55,8 @@ export default function ActivityTimeline({ patterns, openPattern }) {
     >
       <div className="timeline-heading">
         <div>
-          <span className="timeline-icon">
-            <BarChart3 size={18} />
-          </span>
           <div>
-            <h2>The rhythm behind your work</h2>
+            <h2>Activity by day</h2>
             <p>Select a day to explore its repeated routines.</p>
           </div>
         </div>
