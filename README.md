@@ -2,7 +2,7 @@
 
 Find repeated work across Gmail, Google Calendar, and Slack, draft a recipe, and backtest it before approval.
 
-Implementation follows the supplied Repeatless BRD and PRD. The current build is a working local web demo: discover patterns, inspect evidence, edit sender exclusions, backtest, approve shadow mode, replay historical events, confirm simulations and undo reversible simulated actions. Real OAuth, GPT drafting and external execution are not connected yet.
+Implementation follows the supplied Repeatless BRD and PRD. The current build runs on synthetic demo data out of the box. With credentials in `.env` it also connects real Gmail, Google Calendar and Slack accounts over OAuth, backfills 30 days of metadata, names and drafts recipes with GPT (Responses API, Structured Outputs), and executes approved recipes on your real accounts with undo.
 
 ![Repeatless discovery screen](docs/app-preview.jpg)
 
@@ -29,6 +29,20 @@ docker compose up --build
 ```
 
 Compose binds the app to localhost and keeps PostgreSQL inside its network. Its fixed password is for this local demo only. The Compose configuration is validated; the container build and PostgreSQL runtime have not been exercised in this workspace. The verified local path uses SQLite. This is a single-user development workspace with no authentication; do not expose it publicly.
+
+## Connect real accounts and GPT
+
+1. `cp .env.example .env` and fill it in (it is git-ignored). Restart `make serve` after editing.
+2. **Google (Gmail + Calendar):** a Google Cloud project with the Gmail and Calendar APIs enabled, an External consent screen in Testing mode with your account as a test user, and a *Web application* OAuth client with redirect URI `http://localhost:8000/api/oauth/callback`. Put its ID and secret in `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Open the app at **http://localhost:8000** (not 127.0.0.1) so the redirect matches.
+3. **Slack:** an app with user scopes `search:read` and `chat:write` and redirect URL `<PUBLIC_URL>/api/oauth/callback`. Slack only accepts HTTPS redirect URLs, so Slack needs `PUBLIC_URL` on HTTPS (for example a tunnel); not set up yet.
+4. **GPT:** `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`, default `gpt-5-mini`).
+
+Connecting an app replaces its synthetic history with your real metadata. Tokens are Fernet-encrypted (`REPEATLESS_SECRET_KEY`, or a generated `.local/secret.key`). Disconnecting revokes the token and deletes the app's events, recipes and runs.
+
+How live execution works:
+- GPT receives only the mined recipe, counts and up to three redacted examples (sender domain, subject template). Its recipe is accepted only if it passes the validator, keeps the mined trigger and uses a subset of the mined actions; otherwise the mined recipe is kept.
+- Historical replays are always simulated. The server polls connected accounts every `SYNC_SECONDS` (default 60), or on `POST /api/sync`; new matching activity creates a proposal for approved recipes. Confirming a proposal runs it on your real accounts. A recipe switched to `live` (`POST /api/patterns/{id}/approve` with `"mode": "live"`, only after shadow mode) runs without asking.
+- Every dispatch checks the global pause. Runs are marked executing before dispatch (no double sends), HTTP calls retry with backoff, and failures are recorded in the run log with the actions completed so far. Undo removes labels, restores the inbox, deletes created events and Slack messages; forwards cannot be recalled.
 
 ## Try the complete demo
 
@@ -105,7 +119,7 @@ The invoice pattern fires 12 times, matches 11 historical sequences, and has 1 w
 
 ## Current boundaries
 
-This is a synthetic-data demo. Names and drafts come from deterministic code. Sender exclusions use a structured form; natural-language editing, GPT drafting, OAuth, real backfill, schedule mining, push subscriptions and live external execution remain pending. Historical replay simulates actions and never sends mail, posts messages or changes calendars. There is no Redis worker, retry queue or dead-letter queue yet. The API supports one demo workspace; authentication, migrations, multi-user authorization and production concurrency hardening are still needed.
+Without credentials this is a synthetic-data demo with deterministic names. Pending: the frontend controls for live accounts (connect buttons, Sync now, Go live, live run results; the API is ready), natural-language editing, schedule mining and push subscriptions (polling is used instead). Gmail label and archive actions are inferred from message state, so their timing is approximate; Gmail filters' labels count as your actions. Backfill reads at most 300 messages. Calendar holds created by recipes start the next day at the current hour. Historical replay simulates actions and never sends mail, posts messages or changes calendars. There is no Redis worker; runs execute in the API process and failed runs stay in the run log instead of a dead-letter queue. The API supports one demo workspace; authentication, migrations, multi-user authorization and production concurrency hardening are still needed.
 
 Approval is bound to a recipe version. Editing resets the recipe to draft, and pending runs from an older version cannot be confirmed. Replaying the same event for the same version returns the same run. Simulated undo reverses supported operations but marks forwarding as irreversible. The UI never counts simulated actions as actual saved time.
 
