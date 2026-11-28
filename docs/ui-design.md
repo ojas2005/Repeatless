@@ -2,7 +2,7 @@
 
 Branch: `codex/ui-refresh`, based on `codex/discovery-ui`.
 
-The interface uses an ink feature panel, slate surfaces, iris controls, jade success states and amber warnings. Text and surface colors follow the Radix color scale roles. Inter and Manrope are served locally through Fontsource; the app no longer requests Google Fonts at runtime.
+The interface uses Taste's cool-grey-cobalt palette: a white canvas, a cool grey sidebar, cobalt controls, jade success states and amber warnings (`frontend/src/workspace.css`). Outfit and DM Mono are served locally through Fontsource; the app requests no fonts at runtime.
 
 ## Public libraries and references
 
