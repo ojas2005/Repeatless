@@ -12,7 +12,8 @@ Sources: local Codex session logs (`~/.codex/sessions`, model and reasoning effo
 | 27 Nov 18:06–18:14 | Same thread: "this website is too static" | gpt-6-astra | high | `6495804` Radix palette and Motion redesign (PR #5) |
 | 28 Nov 13:12–13:14 | Same thread: continue | gpt-6-astra | high | `557d785` workflow previews and activity exploration (PR #6) |
 | 28 Nov 15:26–15:33 | Same thread: new navigation, sidebar and colour palette | gpt-6-astra | high | Navigation shell, Light/Dark/Auto themes, SVG icons (part of PR #8) |
-| 27 Nov 12:27, 13:54, 18:19; 28 Nov 13:12 | Guardian review (automatic approval review) | codex-auto-review | low | Reviews of agent actions |
+| 28 Nov 22:50–23:03 | Same thread: create automations from chat | gpt-6-astra | high | Plan, assistant backend and safety gate, chat panel, 13 new tests, mobile browser check (PR #15; turn interrupted before its commit) |
+| 27 Nov 12:27, 13:54, 18:19; 28 Nov 13:12, 15:30, 17:33, 22:59–23:03 | Guardian review (automatic approval review) | codex-auto-review | low | Reviews of agent actions |
 
 Model and effort choices: gpt-6-sol at high effort for requirements and planning, where reasoning about scope mattered most; gpt-6-astra at high effort for implementation; the lightweight codex-auto-review model at low effort for routine approval reviews of agent actions.
 
@@ -26,11 +27,12 @@ Model and effort choices: gpt-6-sol at high effort for requirements and planning
 | Build: API | FastAPI, persistence, recipe editing | `b53ea79`, PR #2 |
 | Build: approval | Shadow simulation, run history, pause | `4ad6bd4`, PR #3 |
 | Build: web app | React/Vite discovery and approval UI | `7bf8d2f`, PR #4, `docs/app-preview.jpg` |
-| Design iteration | Palette and motion redesign, interactive previews, navigation and themes | PRs #5, #6, #8; `docs/navigation-themes.md` |
-| Test and evaluate | Unit tests, seeded eval (6/6 patterns, 100% precision/recall), CI gate | `tests/`, `make eval`, `.github/workflows/ci.yml` |
+| Build: chat automations | Plain-English requests become recipes limited to connected apps and granted scopes, with a server-side safety gate | PR #15, `repeatless/assistant.py`, `tests/test_assistant.py` |
+| Design iteration | Palette and motion redesign, interactive previews, navigation and themes, template clean-up | PRs #5, #6, #8, #16; `docs/navigation-themes.md` |
+| Test and evaluate | 46 unit tests with fakes and synthetic data, seeded eval (6/6 patterns, 100% precision/recall), end-to-end browser checks, CI gate | `tests/`, `make eval`, PR #14, `.github/workflows/ci.yml` |
 | Review | Codex automatic review of agent actions | Guardian review sessions |
 | Ship | Dockerfile and Compose | `Dockerfile`, `compose.yaml` |
-| Automate | OAuth connectors, GPT drafting, live approval-gated execution | PR #7; see "Other tools" |
+| Automate | OAuth connectors, GPT drafting, live approval-gated execution, daily habit discovery | PRs #7, #11, #13; see "Other tools" |
 
 ## Other tools
 
@@ -38,4 +40,8 @@ Some work was done with another AI coding assistant rather than Codex:
 
 - OAuth connectors, GPT drafting and the live execution layer (`repeatless/connectors.py`, `repeatless/drafting.py`, the `repeatless/execution.py` rewrite, `tests/test_live.py`) and the Google Cloud OAuth setup (PR #7).
 - A UI pass removing templated patterns (dot markers, spaced uppercase labels, boxed cards) and adding blur-fade and sliding-hover animations. It was merged together with Codex's navigation and themes work in PR #8.
-- Publishing the repository and opening the pull requests.
+- Connect buttons for Google OAuth (PR #11) and live Gmail and Calendar sign-in testing.
+- Daily habit discovery: time-of-day routines across Gmail, Slack and Calendar become clock-triggered recipes (PR #13), after a hand-made scheduled email (PR #12) that it replaced, plus fixes from an end-to-end test (PR #14).
+- Finishing Codex's interrupted chat-automations turn (PR #15): code review, a browser test with a fake model, recording granted scopes on token refresh so existing connections gain chat permissions, a proposal-card fix, the final checks and the commit.
+- A UI pass following interface-design and web-interface guidelines (PR #16): sidebar labels and numbers, numbered step tiles, CSS title case and small status text.
+- Publishing the repository, opening the pull requests and this evidence pack.
