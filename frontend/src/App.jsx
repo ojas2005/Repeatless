@@ -308,7 +308,8 @@ export default function App() {
                     onChange={(e) => setAck(e.target.checked)}
                   />
                   <span>
-                    I reviewed the {approval.backtest.wrong_fires} wrong fire in
+                    I reviewed the {approval.backtest.wrong_fires} wrong{" "}
+                    {approval.backtest.wrong_fires === 1 ? "fire" : "fires"} in
                     the backtest and want to test this recipe with manual
                     confirmation.
                   </span>
