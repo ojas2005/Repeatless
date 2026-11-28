@@ -22,6 +22,7 @@ export const actionLabel = (a) =>
     archive: "Archive email",
     create_event: `Create “${a.title}” · ${a.duration_minutes} min`,
     post_message: `Post in ${a.channel}`,
+    send_summary: `Email daily summary to ${a.to}`,
   })[a.op];
 export const minutes = (n) =>
   n >= 60

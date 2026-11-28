@@ -170,6 +170,7 @@ def poll(app, seconds):
             with app.state.engine.begin() as conn:
                 if not connectors.live_apps(conn):
                     continue
+            app.state.run_schedules()
             app.state.sync()
         except Exception as error:
             log.warning("Background sync failed: %s", error)
@@ -219,6 +220,7 @@ def create_app(engine=None):
                                      "oauth_configured": connectors.configured(id), "scopes": connectors.SCOPE_TEXT[id],
                                      "event_count": sum(e.app == id for e in history)} for id, info in APP_INFO.items()],
                     "estimated_minutes": round(sum(p["backtest"]["minutes_saved"] for p in items), 1),
+                    "schedules": schedules.load(conn),
                     "runs": sorted(conn.execute(select(db.runs.c.data)).scalars(), key=lambda r: r["created_at"], reverse=True)}
 
     @app.get("/api/patterns/{pattern_id}")
@@ -320,7 +322,9 @@ def create_app(engine=None):
         return {"connected": app_id, "mode": "demo"}
 
     from .execution import install_routes
+    from . import schedules
     install_routes(app, engine)
+    schedules.install_routes(app, engine)
     frontend = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     if frontend.exists():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
