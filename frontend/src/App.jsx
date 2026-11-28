@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { Sidebar, Topbar, PageTitle } from "./components/Layout";
+import { useTheme } from "./lib/theme";
 import Discovery from "./components/Discovery";
 import PatternDetail from "./components/PatternDetail";
 import {
@@ -48,6 +49,8 @@ export default function App() {
     [deleteApp, setDeleteApp] = useState(null),
     [help, setHelp] = useState(false);
   const reduce = useReducedMotion();
+  const { theme, setTheme, resolvedTheme } = useTheme();
+  const [collapsed, setCollapsed] = useState(false);
   const revision = useRef(0);
   const [refreshing, setRefreshing] = useState(false);
   const [updatedAt, setUpdatedAt] = useState(null);
@@ -173,11 +176,14 @@ export default function App() {
       reducedMotion="user"
       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="app-shell">
+      <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
         <Sidebar
+          theme={theme}
+          setTheme={setTheme}
+          collapsed={collapsed}
           view={view}
           navigate={navigate}
           data={data}
@@ -185,6 +191,11 @@ export default function App() {
         />
         <div className="main-shell">
           <Topbar
+            resolvedTheme={resolvedTheme}
+            setTheme={setTheme}
+            collapsed={collapsed}
+            setCollapsed={setCollapsed}
+            navigate={navigate}
             view={view}
             data={data}
             busy={busy}
@@ -238,10 +249,6 @@ export default function App() {
                 {view === "Automations" && <Automations {...pageProps} />}
                 {view === "Run history" && <RunHistory {...pageProps} />}
                 {view === "Connections" && <Connections {...pageProps} />}
-                <footer className="page-footer">
-                  <span>repeatless.</span>
-                  <span>Make space for what matters.</span>
-                </footer>
               </motion.main>
             </AnimatePresence>
           )}
@@ -275,7 +282,7 @@ export default function App() {
               <div className="modal-icon">
                 <ShieldCheck size={26} />
               </div>
-              <h2>Keep yourself in the loop.</h2>
+              <h2>Approve in shadow mode</h2>
               <p>
                 Approve <strong>{approval.name}</strong> in shadow mode. You’ll
                 review and confirm every proposed action.
@@ -428,6 +435,7 @@ export default function App() {
           </div>
         </Modal>
         <Toaster
+          theme={resolvedTheme}
           position="bottom-right"
           closeButton
           richColors

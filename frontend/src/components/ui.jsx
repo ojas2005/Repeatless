@@ -69,7 +69,6 @@ export function AppFlow({ apps }) {
 export function Status({ value }) {
   return (
     <span className={`status ${value}`}>
-      <i />
       {value === "shadow"
         ? "Shadow mode"
         : value === "connected"
@@ -173,5 +172,23 @@ export function ErrorBanner({ error, onClose }) {
         <X size={16} />
       </button>
     </div>
+  );
+}
+// Blur fade entrance, adapted from Magic UI's BlurFade (magicui.design, MIT).
+export const blurFade = {
+  initial: { opacity: 0, y: 8, filter: "blur(6px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+};
+export function BlurFade({ children, delay = 0, className }) {
+  const reduce = useReducedMotion();
+  return (
+    <motion.div
+      className={className}
+      initial={reduce ? false : blurFade.initial}
+      animate={blurFade.animate}
+      transition={{ duration: 0.45, delay, ease: [0.22, 1, 0.36, 1] }}
+    >
+      {children}
+    </motion.div>
   );
 }

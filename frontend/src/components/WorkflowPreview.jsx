@@ -8,6 +8,7 @@ import {
 import {
   Check,
   ChevronRight,
+  Loader2,
   Pause,
   Play,
   RotateCcw,
@@ -78,10 +79,7 @@ export default function WorkflowPreview({ pattern }) {
       <div className="visual-grid" />
       <div className="flow-aura" aria-hidden="true" />
       <div className="preview-toolbar">
-        <div className="visual-caption">
-          <span />
-          WORKFLOW PREVIEW
-        </div>
+        <div className="visual-caption">Preview</div>
         <button
           className="preview-play"
           onClick={toggle}
@@ -132,9 +130,7 @@ export default function WorkflowPreview({ pattern }) {
             >
               <AppIcon app={node.app} />
               <div>
-                <small>
-                  {i === 0 ? "TRIGGER" : `STEP ${String(i).padStart(2, "0")}`}
-                </small>
+                <small>{i === 0 ? "Trigger" : `Step ${i}`}</small>
                 <strong>{node.title}</strong>
                 <span>{node.detail}</span>
               </div>
@@ -150,8 +146,8 @@ export default function WorkflowPreview({ pattern }) {
                   >
                     {step > i ? (
                       <Check size={13} />
-                    ) : step === i ? (
-                      <span className="processing-dot" />
+                    ) : step === i && playing ? (
+                      <Loader2 size={13} className="spin" />
                     ) : (
                       <ChevronRight size={13} />
                     )}

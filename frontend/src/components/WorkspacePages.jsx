@@ -264,7 +264,11 @@ export function Connections({
       <div className="connection-banner">
         <ShieldCheck size={24} />
         <div>
-          <h3>Your sources, in one place</h3>
+          <h3>
+            {data.connections.some((c) => c.live)
+              ? "Connected accounts"
+              : "Using sample history"}
+          </h3>
           <p>
             {data.connections.some((c) => c.live)
               ? "Manage the activity imported from your connected accounts."

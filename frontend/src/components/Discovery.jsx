@@ -8,13 +8,18 @@ import {
   ArrowLeft,
   Clock3,
   History,
-  Layers3,
   Search,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
 } from "lucide-react";
-import { AnimatedNumber, AppFlow, AppIcon, Empty, Status } from "./ui";
+import {
+  AnimatedNumber,
+  AppFlow,
+  BlurFade,
+  blurFade,
+  Empty,
+  Status,
+} from "./ui";
 import { appNames, describePattern, matchRate, minutes } from "../lib/format";
 
 function ActivityBars({ pattern }) {
@@ -65,6 +70,7 @@ export default function Discovery({
         .includes(search.toLowerCase()),
   );
   const [featuredId, setFeaturedId] = useState(null);
+  const [hovered, setHovered] = useState(null);
   const featured =
     patterns.find((p) => p.id === featuredId) ||
     patterns.find((p) => p.recipe.actions.some((a) => a.op === "forward")) ||
@@ -78,49 +84,30 @@ export default function Discovery({
   }
   return (
     <>
-      <div className="stats-grid">
-        <div className="stat">
-          <span className="stat-icon iris">
-            <Sparkles size={20} />
-          </span>
-          <div>
-            <span>Opportunities found</span>
-            <strong>
-              <AnimatedNumber value={data.patterns.length} />
-              <small>patterns to explore</small>
-            </strong>
-          </div>
+      <BlurFade className="stat-strip" delay={0.05}>
+        <div>
+          <span>Patterns found</span>
+          <strong>
+            <AnimatedNumber value={data.patterns.length} />
+          </strong>
         </div>
-        <div className="stat">
-          <span className="stat-icon mint">
-            <Clock3 size={20} />
-          </span>
-          <div>
-            <span>Potential time back</span>
-            <strong>
-              {minutes(data.estimated_minutes)}
-              <small>in this history</small>
-            </strong>
-          </div>
+        <div>
+          <span>Potential time back</span>
+          <strong>{minutes(data.estimated_minutes)}</strong>
         </div>
-        <div className="stat">
-          <span className="stat-icon slate">
-            <Layers3 size={20} />
-          </span>
-          <div>
-            <span>Activity analyzed</span>
-            <strong>
-              <AnimatedNumber value={data.event_count} />
-              <small>
-                across {data.connections.filter((c) => c.connected).length} apps
-              </small>
-            </strong>
-          </div>
+        <div>
+          <span>Events analyzed</span>
+          <strong>
+            <AnimatedNumber value={data.event_count} />
+          </strong>
+          <small>
+            across {data.connections.filter((c) => c.connected).length} apps
+          </small>
         </div>
-      </div>
+      </BlurFade>
       <div className="section-heading">
         <div className="section-heading-left">
-          <h2>Your opportunities</h2>
+          <h2>Patterns</h2>
           <span className="count-pill">{patterns.length}</span>
         </div>
         <div className="filters">
@@ -161,8 +148,7 @@ export default function Discovery({
           >
             <div className="feature-content">
               <div className="feature-kicker">
-                <Sparkles size={14} />
-                EXPLORE YOUR ROUTINES
+                Featured
                 {patterns.length > 1 && (
                   <div className="feature-navigation">
                     <span>
@@ -214,66 +200,74 @@ export default function Discovery({
             patterns={data.patterns}
             openPattern={openPattern}
           />
-          <motion.div className="pattern-grid" layout>
+          <motion.ul
+            className="pattern-list"
+            layout
+            onMouseLeave={() => setHovered(null)}
+          >
             <AnimatePresence mode="popLayout">
               {patterns
                 .filter((p) => p.id !== featured.id)
                 .map((p, index) => (
-                  <motion.article
-                    className="pattern-card"
+                  <motion.li
+                    className="pattern-row"
                     key={p.id}
                     layout="position"
-                    initial={reduce ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.97 }}
+                    initial={reduce ? false : blurFade.initial}
+                    animate={blurFade.animate}
+                    exit={{ opacity: 0 }}
                     transition={{
-                      duration: 0.25,
-                      delay: reduce ? 0 : index * 0.045,
+                      duration: 0.35,
+                      delay: reduce ? 0 : index * 0.05,
                     }}
-                    whileHover={
-                      reduce
-                        ? {}
-                        : {
-                            y: -6,
-                            boxShadow: "0 16px 36px rgba(50,48,106,0.10)",
-                          }
-                    }
+                    onMouseEnter={() => setHovered(p.id)}
                   >
-                    <div className="card-top">
-                      <AppFlow apps={p.apps} />
-                      <Status value={p.status} />
+                    <AnimatePresence>
+                      {hovered === p.id && (
+                        // Hover highlight, adapted from Aceternity UI's Card Hover Effect (MIT).
+                        <motion.span
+                          className="row-highlight"
+                          layoutId="pattern-hover"
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0, transition: { delay: 0.1 } }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 40,
+                          }}
+                        />
+                      )}
+                    </AnimatePresence>
+                    <AppFlow apps={p.apps} />
+                    <div className="row-main">
+                      <h3>
+                        <button onClick={() => openPattern(p)}>{p.name}</button>
+                        <Status value={p.status} />
+                      </h3>
+                      <p>{describePattern(p)}</p>
                     </div>
-                    <h3>
-                      <button onClick={() => openPattern(p)}>{p.name}</button>
-                    </h3>
-                    <p>{describePattern(p)}</p>
-                    <div className="card-activity">
+                    <div className="row-activity">
                       <ActivityBars pattern={p} />
-                      <div>
-                        <strong>{p.support_count} repetitions</strong>
-                        <span>{matchRate(p)}% match rate</span>
-                      </div>
-                    </div>
-                    <div className="card-footer">
                       <span>
-                        <Clock3 size={16} />
-                        <strong>
-                          {minutes(p.backtest.minutes_saved)}
-                        </strong>{" "}
-                        back
+                        {p.support_count}× · {matchRate(p)}% match
                       </span>
-                      <button
-                        aria-label={`Explore ${p.name}`}
-                        onClick={() => openPattern(p)}
-                      >
-                        Review
-                        <ArrowUpRight size={16} />
-                      </button>
                     </div>
-                  </motion.article>
+                    <span className="row-saving">
+                      <Clock3 size={14} />
+                      {minutes(p.backtest.minutes_saved)}
+                    </span>
+                    <button
+                      className="row-open"
+                      aria-label={`Review ${p.name}`}
+                      onClick={() => openPattern(p)}
+                    >
+                      <ArrowUpRight size={16} />
+                    </button>
+                  </motion.li>
                 ))}
             </AnimatePresence>
-          </motion.div>
+          </motion.ul>
         </>
       ) : (
         <Empty
@@ -282,19 +276,6 @@ export default function Discovery({
           icon={Search}
         />
       )}
-      <div className="method-note">
-        <span>
-          <ShieldCheck size={21} />
-        </span>
-        <div>
-          <strong>Your work. Your rules.</strong>
-          <p>
-            Review the evidence and the backtest. Nothing happens until you
-            approve it.
-          </p>
-        </div>
-        <ArrowRight size={18} />
-      </div>
     </>
   );
 }

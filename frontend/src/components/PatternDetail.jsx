@@ -46,7 +46,7 @@ export default function PatternDetail({
       {pattern && (
         <>
           <div className="drawer-header">
-            <span className="eyebrow">PATTERN DETAILS</span>
+            <span className="drawer-label">Pattern</span>
             <button
               className="icon-button"
               aria-label="Close pattern details"
@@ -92,7 +92,7 @@ export default function PatternDetail({
               <Tabs.Content value="Overview" className="tab-panel">
                 <div className="detail-section-title">
                   <h3>Tested against your history</h3>
-                  <span className="subtle-tag">30 DAY BACKTEST</span>
+                  <span className="subtle-tag">30-day backtest</span>
                 </div>
                 <div className="backtest-grid">
                   {[
@@ -176,7 +176,7 @@ export default function PatternDetail({
                   <div>
                     <span className="step-number">01</span>
                     <div>
-                      <small>TRIGGER</small>
+                      <small>Trigger</small>
                       <strong>
                         {pattern.recipe.trigger.app === "gmail"
                           ? "When an email arrives"
@@ -195,7 +195,7 @@ export default function PatternDetail({
                         {String(i + 2).padStart(2, "0")}
                       </span>
                       <div>
-                        <small>{appNames[a.app].toUpperCase()}</small>
+                        <small>{appNames[a.app]}</small>
                         <strong>{actionLabel(a)}</strong>
                       </div>
                     </div>
@@ -265,9 +265,7 @@ export default function PatternDetail({
                 {pattern.evidence.map((chain, index) => (
                   <div className="evidence-chain" key={chain[0].id}>
                     <div className="evidence-top">
-                      <span>
-                        OCCURRENCE {String(index + 1).padStart(2, "0")}
-                      </span>
+                      <span>Occurrence {index + 1}</span>
                       <span>{date(chain[0].occurred_at)}</span>
                     </div>
                     {chain.map((e) => (
@@ -299,7 +297,7 @@ export default function PatternDetail({
               <Tabs.Content value="Recipe" className="tab-panel">
                 <div className="detail-section-title">
                   <h3>Validated recipe</h3>
-                  <span className="subtle-tag">VERSION {pattern.version}</span>
+                  <span className="subtle-tag">Version {pattern.version}</span>
                 </div>
                 <p className="muted">
                   The trigger, rules, and actions behind this automation.
