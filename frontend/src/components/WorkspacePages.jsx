@@ -306,6 +306,16 @@ export function Connections({
               <ShieldCheck size={14} />
               {c.live ? "Connected account" : "Sample history only"}
             </div>
+            {!c.live && c.oauth_configured && (
+              <a
+                className="button primary full"
+                href={`/api/oauth/${c.id}/start`}
+                title={c.scopes}
+              >
+                <Plus size={16} />
+                Connect {c.name}
+              </a>
+            )}
             {c.connected ? (
               <button
                 className="button full"
