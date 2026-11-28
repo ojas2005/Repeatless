@@ -1,7 +1,7 @@
 import { motion } from "motion/react";
-import { BlurFade } from "./ui";
-import { IdentityIcon, OrbitArtwork } from "./Identity";
-import { ArrowUpRight, ChevronRight, Pause, Play } from "lucide-react";
+import { BlurFade, AppIcon } from "./ui";
+import { IdentityIcon } from "./Identity";
+import { ArrowUpRight, Pause, Play, Plus, ShieldCheck } from "lucide-react";
 
 const navigation = [
   ["Discover", "discover"],
@@ -9,6 +9,26 @@ const navigation = [
   ["Run history", "history"],
   ["Connections", "connections"],
 ];
+
+function Brand({ navigate, mobile = false }) {
+  return (
+    <a
+      href="#discover"
+      className={`brand ${mobile ? "mobile-brand" : ""}`}
+      aria-label="Repeatless home"
+      onClick={(event) => {
+        event.preventDefault();
+        navigate("Discover");
+      }}
+    >
+      <span className="brand-mark">
+        <IdentityIcon size={30} />
+      </span>
+      <span className="brand-word">repeatless</span>
+    </a>
+  );
+}
+
 export function Sidebar({
   view,
   navigate,
@@ -18,26 +38,16 @@ export function Sidebar({
   setTheme,
   collapsed,
 }) {
-  const pending = data?.runs.filter((r) => r.status === "pending").length || 0;
+  const pending =
+    data?.runs.filter((run) => run.status === "pending").length || 0;
+  const connected = data?.connections.filter((app) => app.connected) || [];
   return (
     <aside className="sidebar" aria-label="Workspace sidebar">
-      <a
-        href="#"
-        className="brand"
-        aria-label="Repeatless home"
-        onClick={(e) => {
-          e.preventDefault();
-          navigate("Discover");
-        }}
-      >
-        <span className="brand-mark">
-          <IdentityIcon size={32} />
-        </span>
-        <span className="brand-word">
-          repeatless<span className="brand-period">/</span>
-        </span>
-      </a>
+      <div className="sidebar-brand">
+        <Brand navigate={navigate} />
+      </div>
       <nav aria-label="Main navigation">
+        <span className="nav-section-label">Your work</span>
         {navigation.map(([item, icon]) => (
           <button
             key={item}
@@ -51,39 +61,34 @@ export function Sidebar({
               <motion.span
                 className="nav-indicator"
                 layoutId="navigation"
-                transition={{ type: "spring", stiffness: 400, damping: 35 }}
+                transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
               />
             )}
-            <IdentityIcon name={icon} size={27} />
+            <IdentityIcon name={icon} size={24} />
             <span className="nav-copy">
               <strong>{item}</strong>
             </span>
-            {item === "Discover" ? (
-              <b>{data?.patterns.length || 0}</b>
-            ) : (
-              item === "Run history" && pending > 0 && <b>{pending}</b>
-            )}
+            {item === "Discover" && <b>{data?.patterns.length || 0}</b>}
+            {item === "Run history" && pending > 0 && <b>{pending}</b>}
           </button>
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="sidebar-signal">
-          <OrbitArtwork />
-          <div>
-            <span className={`signal-dot ${data?.paused ? "paused" : ""}`} />
-            <strong>
-              {!data
-                ? "Loading workspace"
-                : data.paused
-                  ? "Automations paused"
-                  : "Ready for your review"}
-            </strong>
-          </div>
-          <p>
-            {pending
-              ? `${pending} ${pending === 1 ? "run needs" : "runs need"} your attention.`
-              : "Your next flow starts here."}
-          </p>
+        <button
+          className="sidebar-connections"
+          onClick={() => navigate("Connections")}
+        >
+          <span className="sidebar-apps">
+            {connected.map((app) => (
+              <AppIcon key={app.id} app={app.id} small />
+            ))}
+          </span>
+          <span>{connected.length} apps connected</span>
+          <ArrowUpRight size={15} />
+        </button>
+        <div className="sidebar-assurance">
+          <ShieldCheck size={17} />
+          <span>You approve every automation</span>
         </div>
         <div className="theme-picker" role="group" aria-label="Color theme">
           {[
@@ -106,7 +111,7 @@ export function Sidebar({
           ))}
         </div>
         <button className="help-link" onClick={onHelp}>
-          <IdentityIcon name="help" size={19} />
+          <IdentityIcon name="help" size={18} />
           <span>Quick guide</span>
           <ArrowUpRight size={15} />
         </button>
@@ -114,11 +119,11 @@ export function Sidebar({
     </aside>
   );
 }
+
 export function Topbar({
   view,
   data,
   busy,
-  togglePause,
   refreshing,
   onRefresh,
   updatedAt,
@@ -141,37 +146,25 @@ export function Topbar({
           >
             <IdentityIcon name="rail" size={21} />
           </button>
-          <span className="mobile-brand">
-            <IdentityIcon size={26} />
+          <Brand mobile navigate={navigate} />
+          <span className="breadcrumb-divider" aria-hidden="true">
+            /
           </span>
-          <span className="breadcrumb-parent">Workspace</span>
-          <ChevronRight className="breadcrumb-divider" size={12} />
-          <strong>{view}</strong>
+          <strong className="breadcrumb-current">{view}</strong>
         </div>
         <div className="topbar-right">
-          {data && (
-            <button
-              className="source-count"
-              onClick={() => navigate("Connections")}
-              title="View activity sources"
-            >
-              <span className="source-orbits">
-                <i />
-                <i />
-                <i />
-              </span>
-              {data.connections.filter((c) => c.connected).length} sources
-            </button>
-          )}
+          <span className="refresh-time" role="status">
+            {refreshing
+              ? "Refreshing activity…"
+              : updatedAt
+                ? `Updated at ${updatedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                : "Activity overview"}
+          </span>
           <div className="toolbar-tools">
             <button
               className="icon-button refresh-workspace"
               aria-label="Refresh workspace"
-              title={
-                updatedAt
-                  ? `Last refreshed at ${updatedAt.toLocaleTimeString()}`
-                  : "Refresh workspace"
-              }
+              title="Refresh workspace"
               disabled={busy || refreshing}
               onClick={onRefresh}
             >
@@ -195,18 +188,10 @@ export function Topbar({
               />
             </button>
           </div>
-          <button
-            className={`button pause-button ${data?.paused ? "paused" : ""}`}
-            disabled={busy || !data}
-            onClick={togglePause}
-          >
-            {data?.paused ? <Play size={13} /> : <Pause size={13} />}
-            {data?.paused ? "Resume all" : "Pause all"}
-          </button>
         </div>
       </header>
       {data?.paused && (
-        <div className="pause-banner">
+        <div className="pause-banner" role="status">
           <Pause size={16} />
           All automations are paused. Resume to continue reviewing runs.
         </div>
@@ -214,16 +199,17 @@ export function Topbar({
     </>
   );
 }
+
 const copy = {
-  Discover:
-    "Routines found in the last 30 days of activity across your connected apps.",
+  Discover: "Routines found in the last 30 days of activity in your apps.",
   Automations:
     "Recipes you approved, and whether they run in shadow or live mode.",
   "Run history":
-    "Every proposed and completed run. Confirm, dismiss or undo from here.",
+    "Every proposed and completed run. Confirm, dismiss or undo here.",
   Connections: "The apps Repeatless reads activity from.",
 };
-export function PageTitle({ view, onCreate }) {
+
+export function PageTitle({ view, onCreate, paused, busy, togglePause }) {
   return (
     <BlurFade className="page-title">
       <div>
@@ -231,11 +217,17 @@ export function PageTitle({ view, onCreate }) {
         <p>{copy[view]}</p>
       </div>
       <div className="page-actions">
-        {view === "Discover" && (
-          <span className="date-range">Last 30 days</span>
-        )}
+        <button
+          className={`button pause-button ${paused ? "paused" : ""}`}
+          disabled={busy}
+          onClick={togglePause}
+        >
+          {paused ? <Play size={15} /> : <Pause size={15} />}
+          {paused ? "Resume all" : "Pause all"}
+        </button>
         <button className="button primary" onClick={onCreate}>
-          Create with chat <IdentityIcon name="automations" size={18} />
+          <Plus size={17} />
+          Create with chat
         </button>
       </div>
     </BlurFade>

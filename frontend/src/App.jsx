@@ -204,14 +204,6 @@ export default function App() {
             refreshing={refreshing}
             onRefresh={manualRefresh}
             updatedAt={updatedAt}
-            togglePause={() =>
-              act(
-                () => request("/workspace", "PATCH", { paused: !data.paused }),
-                data.paused
-                  ? "Automations resumed."
-                  : "All automations paused.",
-              )
-            }
           />
           {error && !pattern && !approval && !deleteApp && (
             <ErrorBanner error={error} onClose={() => setError("")} />
@@ -240,6 +232,19 @@ export default function App() {
                 <PageTitle
                   view={view}
                   onCreate={() => setAssistantOpen(true)}
+                  paused={data.paused}
+                  busy={busy}
+                  togglePause={() =>
+                    act(
+                      () =>
+                        request("/workspace", "PATCH", {
+                          paused: !data.paused,
+                        }),
+                      data.paused
+                        ? "Automations resumed."
+                        : "All automations paused.",
+                    )
+                  }
                 />
                 {view === "Discover" && (
                   <Discovery

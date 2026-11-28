@@ -3,16 +3,8 @@ export function IdentityIcon({ name = "mark", size = 24, ...props }) {
   const shapes = {
     mark: (
       <>
-        <path
-          d="M7 5h9a7 7 0 0 1 0 14h-3l3-4h1a3 3 0 0 0 0-6H7z"
-          fill="currentColor"
-          stroke="none"
-        />
-        <path
-          d="M17 27H8a7 7 0 0 1 0-14h3l-3 4H7a3 3 0 0 0 0 6h10z"
-          fill="currentColor"
-          stroke="none"
-        />
+        <path d="M6 25V7h11a7 7 0 0 1 0 14h-4" strokeWidth="4" />
+        <path d="m14 15 12 12M6 15h10" strokeWidth="4" />
       </>
     ),
     discover: (
@@ -118,30 +110,6 @@ export function IdentityIcon({ name = "mark", size = 24, ...props }) {
       {...props}
     >
       {shapes[name] || shapes.mark}
-    </svg>
-  );
-}
-
-export function OrbitArtwork() {
-  return (
-    <svg
-      viewBox="0 0 200 72"
-      fill="none"
-      aria-hidden="true"
-      className="orbit-art"
-    >
-      <path
-        d="M-10 54h54c30 0 22-38 52-38h40c28 0 28 38 0 38H96c-30 0-22-38-52-38H-10"
-        stroke="currentColor"
-        strokeOpacity=".3"
-      />
-      <path
-        d="M96 16h40c28 0 28 38 0 38h-14"
-        stroke="currentColor"
-        strokeWidth="2"
-      />
-      <circle cx="96" cy="16" r="5" fill="currentColor" />
-      <path d="m128 49-6 5 6 5" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }
