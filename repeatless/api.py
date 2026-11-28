@@ -136,7 +136,7 @@ def create_app(engine=None):
                     "connections": [{"id": id, **info, "connected": connections[id],
                                      "event_count": sum(e.app == id for e in history)} for id, info in APP_INFO.items()],
                     "estimated_minutes": round(sum(p["backtest"]["minutes_saved"] for p in items), 1),
-                    "runs": list(reversed(list(conn.execute(select(db.runs.c.data).order_by(db.runs.c.id)).scalars())))}
+                    "runs": sorted(conn.execute(select(db.runs.c.data)).scalars(), key=lambda r: r["created_at"], reverse=True)}
 
     @app.get("/api/patterns/{pattern_id}")
     def detail(pattern_id: str):
@@ -198,6 +198,8 @@ def create_app(engine=None):
                 reconcile(conn)
         return {"connected": app_id, "mode": "demo"}
 
+    from .execution import install_routes
+    install_routes(app, engine)
     frontend = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     if frontend.exists():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
