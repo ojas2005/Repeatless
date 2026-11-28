@@ -19,6 +19,7 @@ import {
   describePattern,
   minutes,
   request,
+  triggerText,
 } from "../lib/format";
 export default function PatternDetail({
   pattern,
@@ -177,11 +178,7 @@ export default function PatternDetail({
                     <span className="step-number">01</span>
                     <div>
                       <small>Trigger</small>
-                      <strong>
-                        {pattern.recipe.trigger.app === "gmail"
-                          ? "When an email arrives"
-                          : "When a calendar event ends"}
-                      </strong>
+                      <strong>{triggerText(pattern.recipe.trigger)}</strong>
                       <p>
                         {Object.values(pattern.recipe.trigger.filter).join(
                           " · ",

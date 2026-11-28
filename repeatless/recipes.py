@@ -1,17 +1,20 @@
 """Strict action allowlist. Validation never grants execution permission."""
 from typing import Any, Dict
+import re
 
 ACTION_FIELDS = {
     ("gmail", "add_label"): {"label"},
     ("gmail", "archive"): set(),
     ("gmail", "forward"): {"to"},
+    ("gmail", "send_email"): {"to", "subject"},
     ("calendar", "create_event"): {"title", "duration_minutes"},
     ("slack", "post_message"): {"channel", "text"},
 }
-TRIGGERS = {("gmail", "message.received"), ("calendar", "event.ended")}
+TRIGGERS = {("gmail", "message.received"), ("calendar", "event.ended"), ("schedule", "daily")}
+SCHEDULE_DAYS = ("daily", "weekdays")
 FILTER_FIELDS = {"from_domain", "subject_template", "calendar_name", "title"}
 CONDITION_FIELDS = FILTER_FIELDS | {"from_email"}
-ACTION_MINUTES = {"add_label": 0.5, "archive": 0.5, "forward": 2, "create_event": 4, "post_message": 2}
+ACTION_MINUTES = {"add_label": 0.5, "archive": 0.5, "forward": 2, "send_email": 2, "create_event": 4, "post_message": 2}
 
 
 def exact_keys(value, keys, context):
@@ -28,7 +31,11 @@ def validate_recipe(spec: Dict[str, Any]) -> Dict[str, Any]:
     if (trigger["app"], trigger["event"]) not in TRIGGERS:
         raise ValueError("Unsupported trigger")
     filters = trigger["filter"]
-    if not isinstance(filters, dict) or not filters or set(filters) - FILTER_FIELDS:
+    if trigger["app"] == "schedule":
+        exact_keys(filters, {"time", "days"}, "schedule")
+        if not isinstance(filters["time"], str) or not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", filters["time"]) or filters["days"] not in SCHEDULE_DAYS:
+            raise ValueError("Invalid schedule")
+    elif not isinstance(filters, dict) or not filters or set(filters) - FILTER_FIELDS:
         raise ValueError("A supported metadata filter is required")
     if any(not isinstance(v, str) or not v.strip() for v in filters.values()):
         raise ValueError("Filters must be nonempty strings")
@@ -60,7 +67,7 @@ def validate_recipe(spec: Dict[str, Any]) -> Dict[str, Any]:
                     raise ValueError("Invalid event duration")
             elif not isinstance(value, str) or not value.strip() or len(value) > 2000:
                 raise ValueError("Invalid action parameter")
-        if action["op"] == "forward" and ("@" not in action["to"] or any(c.isspace() for c in action["to"])):
+        if action["op"] in ("forward", "send_email") and ("@" not in action["to"] or any(c.isspace() for c in action["to"])):
             raise ValueError("Invalid forwarding address")
     return spec
 

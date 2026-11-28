@@ -1,8 +1,10 @@
-from .miner import following_actions, signature
+from datetime import datetime
+
+from .miner import daily_actions, following_actions, habit_key, last_day, on_time, schedule_days, signature
 from .recipes import ACTION_MINUTES, matches, validate_recipe
 
 
-def backtest(spec, events, user_id, expected_trigger_ids=(), window_minutes=30):
+def backtest(spec, events, user_id, expected_trigger_ids=(), window_minutes=30, tz=None):
     """Misses are known positive examples skipped by the trigger/conditions.
 
     Wrong fires include incomplete or different historical action sequences.
@@ -12,6 +14,8 @@ def backtest(spec, events, user_id, expected_trigger_ids=(), window_minutes=30):
     if window_minutes <= 0:
         raise ValueError("Invalid backtest window")
     events = [e for e in events if e.user_id == user_id]
+    if spec["trigger"]["app"] == "schedule":
+        return backtest_daily(spec, events, user_id, set(expected_trigger_ids), tz)
     expected = set(expected_trigger_ids)
     fired, matched, wrong = [], [], []
     wanted = [signature(action) for action in spec["actions"]]
@@ -27,3 +31,20 @@ def backtest(spec, events, user_id, expected_trigger_ids=(), window_minutes=30):
             "misses": len(expected - set(fired)), "minutes_saved": round(len(matched) * minutes, 2),
             "fired_event_ids": fired, "wrong_fire_event_ids": wrong,
             "missed_event_ids": sorted(expected - set(fired)), "window_minutes": window_minutes}
+
+
+def backtest_daily(spec, events, user_id, expected, tz=None):
+    """Each scheduled day either matches the habit (on time) or is a wrong fire."""
+    tz = tz or datetime.now().astimezone().tzinfo
+    rule, time = spec["trigger"]["filter"]["days"], spec["trigger"]["filter"]["time"]
+    seen = daily_actions(events, tz).get((user_id, habit_key(spec["actions"][0])), {})
+    hits = {d: v for d, v in seen.items() if on_time(v[0], time)}
+    days = schedule_days(min(hits), last_day(events, tz, time), rule) if hits else []
+    fired = [f"schedule:{d}" for d in days]
+    wrong = [f"schedule:{d}" for d in days if d not in hits]
+    matched_ids = {v[1].id for d, v in hits.items() if d in days}
+    minutes = ACTION_MINUTES[spec["actions"][0]["op"]] * len(spec["actions"])
+    return {"would_fire": len(fired), "matched": len(fired) - len(wrong), "wrong_fires": len(wrong),
+            "misses": len(expected - matched_ids), "minutes_saved": round((len(fired) - len(wrong)) * minutes, 2),
+            "fired_event_ids": fired, "wrong_fire_event_ids": wrong,
+            "missed_event_ids": sorted(expected - matched_ids), "window_minutes": 0}

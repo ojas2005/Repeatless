@@ -1,20 +1,22 @@
 import time
 from .backtest import backtest
-from .miner import mine, signature
+from datetime import timezone
+
+from .miner import mine, mine_daily, signature
 from .seed import generate_history
 
 
 def evaluate():
     started = time.perf_counter()
     events, truth = generate_history()
-    patterns = mine(events)
+    patterns = mine(events) + mine_daily(events, timezone.utc)
     found, accurate = set(), 0
     rows = []
     for pattern in patterns:
         label = next((t for t in truth if set(pattern.trigger_event_ids) == set(t["trigger_ids"])
                       and signature(pattern.recipe["actions"]) == signature(t["actions"])), None)
         expected = label["positive_trigger_ids"] if label else []
-        result = backtest(pattern.recipe, events, pattern.user_id, expected)
+        result = backtest(pattern.recipe, events, pattern.user_id, expected, tz=timezone.utc)
         if label:
             found.add(label["name"])
             accurate += int(result["would_fire"] == label["would_fire"] and result["matched"] == label["matched"]

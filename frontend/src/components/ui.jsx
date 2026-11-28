@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { animate, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, X } from "lucide-react";
+import { ArrowRight, Clock3, X } from "lucide-react";
 import { appNames } from "../lib/format";
 
 export function AppIcon({ app, small = false }) {
@@ -23,6 +23,8 @@ export function AppIcon({ app, small = false }) {
         </svg>
       ) : app === "calendar" ? (
         <span className="calendar-mark">31</span>
+      ) : app === "schedule" ? (
+        <Clock3 size={small ? 13 : 18} strokeWidth={2.2} />
       ) : (
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path

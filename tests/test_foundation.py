@@ -19,7 +19,7 @@ class FoundationTests(unittest.TestCase):
 
     def test_seed_evaluation_meets_targets(self):
         result = evaluate()
-        self.assertEqual((result["found"], result["planted"]), (5, 5))
+        self.assertEqual((result["found"], result["planted"]), (6, 6))
         self.assertEqual(result["precision"], 1)
         self.assertEqual(result["backtest_accuracy"], 1)
 

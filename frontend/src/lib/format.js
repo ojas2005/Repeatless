@@ -2,7 +2,14 @@ export const appNames = {
   gmail: "Gmail",
   calendar: "Calendar",
   slack: "Slack",
+  schedule: "Schedule",
 };
+export const triggerText = (t) =>
+  t.app === "schedule"
+    ? `${t.filter.days === "weekdays" ? "Every weekday" : "Every day"} at ${t.filter.time}`
+    : t.app === "gmail"
+      ? "When an email arrives"
+      : "When a calendar event ends";
 export const descriptions = {
   "Keep invoices moving":
     "Give every invoice a clear path from your inbox to the finance team.",
@@ -22,7 +29,7 @@ export const actionLabel = (a) =>
     archive: "Archive email",
     create_event: `Create “${a.title}” · ${a.duration_minutes} min`,
     post_message: `Post in ${a.channel}`,
-    send_summary: `Email daily summary to ${a.to}`,
+    send_email: `Email ${a.to}: “${a.subject}”`,
   })[a.op];
 export const minutes = (n) =>
   n >= 60
