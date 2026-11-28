@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
@@ -48,14 +48,40 @@ export default function App() {
     [deleteApp, setDeleteApp] = useState(null),
     [help, setHelp] = useState(false);
   const reduce = useReducedMotion();
-  async function refresh() {
+  const revision = useRef(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const refresh = useCallback(async () => {
+    const current = ++revision.current;
     const next = await request("/workspace");
-    setData(next);
+    if (current === revision.current) {
+      setData(next);
+      setUpdatedAt(new Date());
+    }
     return next;
-  }
+  }, []);
   useEffect(() => {
     refresh().catch((e) => setError(e.message));
-  }, []);
+  }, [refresh]);
+  useEffect(() => {
+    if (busy) return;
+    const timer = setInterval(() => {
+      if (!document.hidden) refresh().catch(() => {});
+    }, 30000);
+    return () => clearInterval(timer);
+  }, [busy, refresh]);
+  async function manualRefresh() {
+    setRefreshing(true);
+    setError("");
+    try {
+      await refresh();
+      notify.success("Workspace refreshed.");
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRefreshing(false);
+    }
+  }
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [view]);
@@ -67,6 +93,7 @@ export default function App() {
   const pattern = data?.patterns.find((p) => p.id === selected);
 
   async function act(fn, message) {
+    revision.current += 1;
     setBusy(true);
     setError("");
     try {
@@ -161,6 +188,9 @@ export default function App() {
             view={view}
             data={data}
             busy={busy}
+            refreshing={refreshing}
+            onRefresh={manualRefresh}
+            updatedAt={updatedAt}
             togglePause={() =>
               act(
                 () => request("/workspace", "PATCH", { paused: !data.paused }),

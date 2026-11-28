@@ -10,6 +10,7 @@ import {
   ShieldCheck,
   Sparkles,
   Workflow,
+  RefreshCw,
 } from "lucide-react";
 const navigation = [
   ["Discover", Sparkles],
@@ -79,7 +80,15 @@ export function Sidebar({ view, navigate, data, onHelp }) {
     </aside>
   );
 }
-export function Topbar({ view, data, busy, togglePause }) {
+export function Topbar({
+  view,
+  data,
+  busy,
+  togglePause,
+  refreshing,
+  onRefresh,
+  updatedAt,
+}) {
   return (
     <>
       <header className="topbar">
@@ -89,6 +98,19 @@ export function Topbar({ view, data, busy, togglePause }) {
           <strong>{view}</strong>
         </div>
         <div className="topbar-right">
+          <button
+            className="icon-button refresh-workspace"
+            aria-label="Refresh workspace"
+            title={
+              updatedAt
+                ? `Last refreshed at ${updatedAt.toLocaleTimeString()}`
+                : "Refresh workspace"
+            }
+            disabled={busy || refreshing}
+            onClick={onRefresh}
+          >
+            <RefreshCw size={16} className={refreshing ? "spin" : undefined} />
+          </button>
           {data && (
             <span className="source-count">
               <span />

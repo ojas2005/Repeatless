@@ -1,8 +1,11 @@
+import { useState } from "react";
+import WorkflowPreview from "./WorkflowPreview";
+import ActivityTimeline from "./ActivityTimeline";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
+  ArrowLeft,
   Clock3,
   History,
   Layers3,
@@ -32,77 +35,16 @@ function ActivityBars({ pattern }) {
       aria-label={`${pattern.support_count} observed repetitions over the history window`}
     >
       {bins.map((value, index) => (
-        <span
+        <motion.span
           key={index}
+          initial={{ scaleY: 0 }}
+          whileInView={{ scaleY: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.4, delay: index * 0.01 }}
           className={value ? "filled" : ""}
           style={{ height: `${value ? 30 + (value / max) * 70 : 12}%` }}
         />
       ))}
-    </div>
-  );
-}
-function Pipeline({ pattern }) {
-  const reduce = useReducedMotion();
-  const nodes = [
-    {
-      app: pattern.recipe.trigger.app,
-      title:
-        pattern.recipe.trigger.app === "gmail"
-          ? "An email arrives"
-          : "A meeting ends",
-      detail:
-        pattern.recipe.trigger.filter.from_domain ||
-        pattern.recipe.trigger.filter.title,
-    },
-    ...pattern.recipe.actions.map((a) => ({
-      app: a.app,
-      title: a.op.replaceAll("_", " "),
-      detail: a.label || a.to || a.channel || a.title || "Clear the inbox",
-    })),
-  ];
-  return (
-    <div className="feature-visual">
-      <div className="visual-grid" />
-      <div className="visual-caption">
-        <span />A ROUTINE, REIMAGINED
-      </div>
-      <div className="workflow-preview">
-        {nodes.map((node, i) => (
-          <motion.div
-            className="flow-step"
-            key={`${pattern.id}-${i}`}
-            initial={reduce ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: reduce ? 0 : 0.15 + i * 0.1, duration: 0.35 }}
-          >
-            {i > 0 && (
-              <span className="connector-line">
-                <span />
-              </span>
-            )}
-            <div className="flow-node">
-              <AppIcon app={node.app} />
-              <div>
-                <small>
-                  {i === 0 ? "TRIGGER" : `STEP ${String(i).padStart(2, "0")}`}
-                </small>
-                <strong>{node.title}</strong>
-                <span>{node.detail}</span>
-              </div>
-              <span className="node-check">
-                <Check size={13} />
-              </span>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-      <div className="proof-chip">
-        <ShieldCheck size={15} />
-        <strong>
-          {pattern.backtest.matched}/{pattern.backtest.would_fire}
-        </strong>{" "}
-        historical matches
-      </div>
     </div>
   );
 }
@@ -122,9 +64,18 @@ export default function Discovery({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
+  const [featuredId, setFeaturedId] = useState(null);
   const featured =
+    patterns.find((p) => p.id === featuredId) ||
     patterns.find((p) => p.recipe.actions.some((a) => a.op === "forward")) ||
     patterns[0];
+  const featuredIndex = patterns.findIndex((p) => p.id === featured?.id);
+  function browse(direction) {
+    setFeaturedId(
+      patterns[(featuredIndex + direction + patterns.length) % patterns.length]
+        .id,
+    );
+  }
   return (
     <>
       <div className="stats-grid">
@@ -211,7 +162,26 @@ export default function Discovery({
             <div className="feature-content">
               <div className="feature-kicker">
                 <Sparkles size={14} />
-                RECOMMENDED FOR YOU
+                EXPLORE YOUR ROUTINES
+                {patterns.length > 1 && (
+                  <div className="feature-navigation">
+                    <span>
+                      {featuredIndex + 1} / {patterns.length}
+                    </span>
+                    <button
+                      aria-label="Previous workflow"
+                      onClick={() => browse(-1)}
+                    >
+                      <ArrowLeft size={15} />
+                    </button>
+                    <button
+                      aria-label="Next workflow"
+                      onClick={() => browse(1)}
+                    >
+                      <ArrowRight size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
               <AppFlow apps={featured.apps} />
               <h2>{featured.name}</h2>
@@ -238,8 +208,12 @@ export default function Discovery({
                 Backtested. Ready for your review.
               </span>
             </div>
-            <Pipeline pattern={featured} />
+            <WorkflowPreview key={featured.id} pattern={featured} />
           </motion.article>
+          <ActivityTimeline
+            patterns={data.patterns}
+            openPattern={openPattern}
+          />
           <motion.div className="pattern-grid" layout>
             <AnimatePresence mode="popLayout">
               {patterns
@@ -256,7 +230,14 @@ export default function Discovery({
                       duration: 0.25,
                       delay: reduce ? 0 : index * 0.045,
                     }}
-                    whileHover={reduce ? {} : { y: -4 }}
+                    whileHover={
+                      reduce
+                        ? {}
+                        : {
+                            y: -6,
+                            boxShadow: "0 16px 36px rgba(50,48,106,0.10)",
+                          }
+                    }
                   >
                     <div className="card-top">
                       <AppFlow apps={p.apps} />
