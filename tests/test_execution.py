@@ -1,7 +1,7 @@
-from test_api import ApiTests
+from test_api import ApiFixture
 
 
-class ExecutionTests(ApiTests):
+class ExecutionTests(ApiFixture):
     def approve_invoice(self):
         p = self.invoice()
         response = self.client.post(f"/api/patterns/{p['id']}/approve", json={"version": p["version"], "acknowledge_wrong_fires": True})
