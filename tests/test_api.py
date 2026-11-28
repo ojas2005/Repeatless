@@ -1,6 +1,10 @@
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
+
+from cryptography.fernet import Fernet
 
 from fastapi.testclient import TestClient
 from repeatless.api import create_app
@@ -9,6 +13,10 @@ from repeatless.database import make_engine
 
 class ApiFixture(unittest.TestCase):
     def setUp(self):
+        # Never call real services from tests; encrypt test tokens with a throwaway key.
+        env = mock.patch.dict(os.environ, {"OPENAI_API_KEY": "", "REPEATLESS_SECRET_KEY": Fernet.generate_key().decode()})
+        env.start()
+        self.addCleanup(env.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.engine = make_engine("sqlite:///" + str(Path(self.temp.name) / "test.db"))
         self.client = TestClient(create_app(self.engine))
