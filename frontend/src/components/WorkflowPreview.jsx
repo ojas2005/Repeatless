@@ -35,7 +35,7 @@ export default function WorkflowPreview({ pattern }) {
     },
     ...pattern.recipe.actions.map((a) => ({
       app: a.app,
-      title: a.op.replaceAll("_", " "),
+      title: a.op.charAt(0).toUpperCase() + a.op.slice(1).replaceAll("_", " "),
       detail: a.label || a.to || a.channel || a.title || "Clear the inbox",
     })),
   ];

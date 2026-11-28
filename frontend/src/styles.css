@@ -155,19 +155,10 @@ button svg {
   color: #d8eeaa;
   font-weight: 400;
 }
-.navigation-label {
-  display: flex;
-  justify-content: space-between;
-  margin: 43px 13px 14px;
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 1.6px;
-  color: #9cb6a6;
-}
 .sidebar nav {
   display: grid;
-  gap: 8px;
-  margin: 0;
+  gap: 6px;
+  margin: 44px 0 0;
 }
 .nav-item {
   position: relative;
@@ -175,8 +166,8 @@ button svg {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 12px;
-  min-height: 65px;
+  padding: 10px 12px;
+  min-height: 48px;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -206,19 +197,10 @@ button svg {
   gap: 5px;
 }
 .nav-copy strong {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
-.nav-copy small {
-  font-size: 9px;
-  color: #a4bead;
-  white-space: nowrap;
-}
-.active .nav-copy small {
-  color: #4d633a;
-}
-.nav-item b,
-.nav-number {
+.nav-item b {
   margin-left: auto;
   font-size: 9px;
   font-weight: 500;
@@ -230,10 +212,6 @@ button svg {
   background: #203d2410;
   border: 1px solid #203d241a;
   border-radius: 6px;
-}
-.nav-number {
-  opacity: 0.65;
-  font-variant-numeric: tabular-nums;
 }
 .sidebar-bottom {
   margin-top: auto;
@@ -771,7 +749,6 @@ h2 {
   font-size: 11px;
   color: #f1f6eb;
   font-weight: 500;
-  text-transform: capitalize;
 }
 .flow-node div > span {
   font-size: 9px;
@@ -842,8 +819,7 @@ h2 {
   background: var(--sand-3);
   color: var(--sand-11);
   border-radius: 6px;
-  text-transform: capitalize;
-  font-size: 9px;
+  font-size: 11px;
   white-space: nowrap;
   font-weight: 450;
 }
@@ -1437,17 +1413,6 @@ h2 {
   gap: 14px;
   padding: 14px 0;
   border-bottom: 1px solid var(--sand-4);
-}
-.step-number {
-  font-size: 10px;
-  color: var(--teal-11);
-  background: var(--teal-3);
-  width: 29px;
-  height: 29px;
-  border-radius: 8px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
 }
 .recipe-steps small {
   display: block;
@@ -2655,6 +2620,7 @@ pre {
 }
 .stat-strip > div {
   display: grid;
+  align-content: start;
   gap: 6px;
 }
 .stat-strip > div > span {
@@ -2875,9 +2841,7 @@ pre {
     justify-content: center;
   }
   .sidebar-collapsed .brand-word,
-  .sidebar-collapsed .navigation-label,
   .sidebar-collapsed .nav-copy,
-  .sidebar-collapsed .nav-number,
   .sidebar-collapsed .nav-item b,
   .sidebar-collapsed .sidebar-bottom {
     display: none;
@@ -2902,9 +2866,6 @@ pre {
   .brand {
     font-size: 24px;
   }
-  .nav-copy small {
-    font-size: 8px;
-  }
   .topbar-right {
     gap: 12px;
   }
@@ -2921,10 +2882,8 @@ pre {
     padding: 0;
   }
   .brand-word,
-  .navigation-label,
   .sidebar-bottom,
   .nav-copy,
-  .nav-number,
   .nav-item b {
     display: none;
   }
@@ -2992,8 +2951,6 @@ pre {
     font-size: 9px;
     font-weight: 500;
   }
-  .nav-copy small,
-  .nav-item .nav-number,
   .nav-item b {
     display: none !important;
   }

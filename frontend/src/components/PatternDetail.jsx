@@ -182,7 +182,7 @@ export default function PatternDetail({
                 <h3 className="spaced">What this recipe does</h3>
                 <div className="recipe-steps">
                   <div>
-                    <span className="step-number">01</span>
+                    <AppIcon app={pattern.recipe.trigger.app} small />
                     <div>
                       <small>Trigger</small>
                       <strong>{triggerText(pattern.recipe.trigger)}</strong>
@@ -195,9 +195,7 @@ export default function PatternDetail({
                   </div>
                   {pattern.recipe.actions.map((a, i) => (
                     <div key={i}>
-                      <span className="step-number">
-                        {String(i + 2).padStart(2, "0")}
-                      </span>
+                      <AppIcon app={a.app} small />
                       <div>
                         <small>{appNames[a.app]}</small>
                         <strong>{actionLabel(a)}</strong>
