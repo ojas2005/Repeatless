@@ -13,7 +13,8 @@ Sources: local Codex session logs (`~/.codex/sessions`, model and reasoning effo
 | 28 Nov 13:12–13:14 | Same thread: continue | gpt-6-astra | high | `557d785` workflow previews and activity exploration (PR #6) |
 | 28 Nov 15:26–15:33 | Same thread: new navigation, sidebar and colour palette | gpt-6-astra | high | Navigation shell, Light/Dark/Auto themes, SVG icons (part of PR #8) |
 | 28 Nov 22:50–23:03 | Same thread: create automations from chat | gpt-6-astra | high | Plan, assistant backend and safety gate, chat panel, 13 new tests, mobile browser check (PR #15; turn interrupted before its commit) |
-| 27 Nov 12:27, 13:54, 18:19; 28 Nov 13:12, 15:30, 17:33, 22:59–23:03 | Guardian review (automatic approval review) | codex-auto-review | low | Reviews of agent actions |
+| 29 Nov 04:17–04:24 | Same thread: redesign the layout, logo, sidebar, top bar and palette with the Taste skill | gpt-6-astra | high | Installed the Taste skill, cool-grey-cobalt palette, Outfit and DM Mono, new logo, sidebar and top bar, `workspace.css` (PR #18; stopped at the usage limit before its browser check and commit) |
+| 27 Nov 12:27, 13:54, 18:19; 28 Nov 13:12, 15:30, 17:33, 22:59–23:03; 29 Nov 04:19 | Guardian review (automatic approval review) | codex-auto-review | low | Reviews of agent actions |
 
 Model and effort choices: gpt-6-sol at high effort for requirements and planning, where reasoning about scope mattered most; gpt-6-astra at high effort for implementation; the lightweight codex-auto-review model at low effort for routine approval reviews of agent actions.
 
@@ -28,7 +29,7 @@ Model and effort choices: gpt-6-sol at high effort for requirements and planning
 | Build: approval | Shadow simulation, run history, pause | `4ad6bd4`, PR #3 |
 | Build: web app | React/Vite discovery and approval UI | `7bf8d2f`, PR #4, `docs/app-preview.jpg` |
 | Build: chat automations | Plain-English requests become recipes limited to connected apps and granted scopes, with a server-side safety gate | PR #15, `repeatless/assistant.py`, `tests/test_assistant.py` |
-| Design iteration | Palette and motion redesign, interactive previews, navigation and themes, template clean-up | PRs #5, #6, #8, #16; `docs/navigation-themes.md` |
+| Design iteration | Palette and motion redesign, interactive previews, navigation and themes, template clean-up, Taste skill redesign | PRs #5, #6, #8, #16, #18; `docs/navigation-themes.md` |
 | Test and evaluate | 46 unit tests with fakes and synthetic data, seeded eval (6/6 patterns, 100% precision/recall), end-to-end browser checks, CI gate | `tests/`, `make eval`, PR #14, `.github/workflows/ci.yml` |
 | Review | Codex automatic review of agent actions | Guardian review sessions |
 | Ship | Dockerfile and Compose | `Dockerfile`, `compose.yaml` |
@@ -44,4 +45,5 @@ Some work was done with another AI coding assistant rather than Codex:
 - Daily habit discovery: time-of-day routines across Gmail, Slack and Calendar become clock-triggered recipes (PR #13), after a hand-made scheduled email (PR #12) that it replaced, plus fixes from an end-to-end test (PR #14).
 - Finishing Codex's interrupted chat-automations turn (PR #15): code review, a browser test with a fake model, recording granted scopes on token refresh so existing connections gain chat permissions, a proposal-card fix, the final checks and the commit.
 - A UI pass following interface-design and web-interface guidelines (PR #16): sidebar labels and numbers, numbered step tiles, CSS title case and small status text.
+- Finishing Codex's redesign after it hit its usage limit (PR #18): browser checks in both themes at three widths, removing unused artwork and font packages, matching the browser theme colour, keeping the factual page descriptions and the commit.
 - Publishing the repository, opening the pull requests and this evidence pack.
