@@ -8,6 +8,8 @@ metadata = MetaData()
 events = Table("events", metadata, Column("id", String, primary_key=True), Column("app", String, nullable=False), Column("data", JSON, nullable=False))
 recipes = Table("recipes", metadata, Column("id", String, primary_key=True), Column("version", Integer, nullable=False), Column("status", String, nullable=False), Column("spec", JSON, nullable=False))
 settings = Table("settings", metadata, Column("id", String, primary_key=True), Column("data", JSON, nullable=False))
+credentials = Table("credentials", metadata, Column("id", String, primary_key=True), Column("data", String, nullable=False))  # Fernet ciphertext
+drafts = Table("drafts", metadata, Column("id", String, primary_key=True), Column("data", JSON, nullable=False))
 runs = Table("runs", metadata, Column("id", String, primary_key=True), Column("recipe_id", String, nullable=False), Column("data", JSON, nullable=False))
 
 
