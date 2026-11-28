@@ -312,6 +312,15 @@ def execute(conn, action, trigger):
     return {"channel": posted["channel"], "ts": posted["ts"]}
 
 
+def send_email(conn, to, subject, body):
+    """Send one plain-text email from the connected Gmail account."""
+    message = EmailMessage()
+    message["To"], message["Subject"] = to, subject
+    message.set_content(body)
+    token = load_token(conn, "gmail")["access_token"]
+    request("POST", GMAIL + "/messages/send", token, json={"raw": urlsafe_b64encode(message.as_bytes()).decode()})
+
+
 def undo(conn, action, info):
     token = load_token(conn, action["app"])["access_token"]
     if action["app"] == "gmail":

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { motion } from "motion/react";
 import {
   ArrowRight,
@@ -9,7 +10,9 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Send,
   ShieldCheck,
+  Trash2,
   Unplug,
   Workflow,
 } from "lucide-react";
@@ -111,12 +114,128 @@ export function Automations({
           }
         />
       )}
+      <ScheduledEmails data={data} busy={busy} act={act} />
       <div className="info-strip">
         <ShieldCheck size={18} />
         Historical replays are simulated. Every shadow-mode proposal needs your
         confirmation.
       </div>
     </>
+  );
+}
+
+function ScheduledEmails({ data, busy, act }) {
+  const [to, setTo] = useState("");
+  const [time, setTime] = useState("19:00");
+  const gmailLive = data.connections.some((c) => c.id === "gmail" && c.live);
+  const create = (e) => {
+    e.preventDefault();
+    act(
+      () =>
+        request("/schedules", "POST", {
+          to,
+          time,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        }).then(() => setTo("")),
+      `Daily summary scheduled for ${time}.`,
+    );
+  };
+  return (
+    <section className="schedules">
+      <div className="section-heading">
+        <h2>Scheduled emails</h2>
+      </div>
+      <div className="automation-list">
+        {data.schedules.map((s) => (
+          <article className="automation-row" key={s.id}>
+            <AppFlow apps={["gmail"]} />
+            <div className="grow">
+              <h3>Daily summary to {s.to}</h3>
+              <p>
+                Every day at {s.time} ({s.timezone}) · sent from your Gmail
+              </p>
+            </div>
+            <Status value={s.status === "active" ? "live" : "paused"} />
+            <button
+              className="button"
+              disabled={busy || data.paused}
+              onClick={() =>
+                act(
+                  () => request(`/schedules/${s.id}/send-now`, "POST"),
+                  `Summary sent to ${s.to}.`,
+                )
+              }
+            >
+              <Send size={14} />
+              Send now
+            </button>
+            <button
+              className="icon-button"
+              aria-label={
+                s.status === "active" ? "Pause schedule" : "Resume schedule"
+              }
+              disabled={busy}
+              onClick={() =>
+                act(
+                  () =>
+                    request(
+                      `/schedules/${s.id}/${s.status === "active" ? "pause" : "resume"}`,
+                      "POST",
+                    ),
+                  s.status === "active"
+                    ? "Schedule paused."
+                    : "Schedule resumed.",
+                )
+              }
+            >
+              {s.status === "active" ? <Pause size={17} /> : <Play size={17} />}
+            </button>
+            <button
+              className="icon-button"
+              aria-label="Delete schedule"
+              disabled={busy}
+              onClick={() =>
+                act(
+                  () => request(`/schedules/${s.id}`, "DELETE"),
+                  "Schedule deleted.",
+                )
+              }
+            >
+              <Trash2 size={16} />
+            </button>
+          </article>
+        ))}
+      </div>
+      {gmailLive ? (
+        <form className="schedule-form" onSubmit={create}>
+          <label>
+            Send a daily summary to
+            <input
+              type="email"
+              required
+              placeholder="name@example.com"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+            />
+          </label>
+          <label>
+            at
+            <input
+              type="time"
+              required
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </label>
+          <button className="button primary" disabled={busy}>
+            <Plus size={15} />
+            Schedule
+          </button>
+        </form>
+      ) : (
+        <p className="muted">Connect Gmail to schedule emails.</p>
+      )}
+    </section>
   );
 }
 
@@ -172,9 +291,11 @@ export function RunHistory({
                   <h3>{run.recipe_name}</h3>
                   <p>
                     {date(run.created_at)} · Recipe v{run.version} ·{" "}
-                    {run.mode === "live"
-                      ? "Live activity"
-                      : "Historical replay"}
+                    {run.kind === "schedule"
+                      ? "Scheduled"
+                      : run.mode === "live"
+                        ? "Live activity"
+                        : "Historical replay"}
                   </p>
                 </div>
                 <Status value={run.status} />
@@ -224,7 +345,7 @@ export function RunHistory({
                       </button>
                     </>
                   )}
-                  {run.status === "completed" && (
+                  {run.status === "completed" && run.kind !== "schedule" && (
                     <button
                       className="button"
                       disabled={busy}

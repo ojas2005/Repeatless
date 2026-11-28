@@ -108,3 +108,43 @@ class LiveExecutionTests(ApiFixture):
         with mock.patch.object(connectors, "execute") as execute:
             self.assertEqual(self.client.post(f"/api/runs/{run['id']}/confirm").json()["status"], "completed")
         execute.assert_not_called()
+
+
+class ScheduleTests(ApiFixture):
+    def setUp(self):
+        super().setUp()
+        with self.engine.begin() as conn:
+            connectors.save_token(conn, "gmail", {"access_token": "test", "refresh_token": "test", "expires_at": 9e12})
+
+    def create(self, time="19:00"):
+        return self.client.post("/api/schedules", json={"to": "Friend@Example.com", "time": time, "timezone": "Asia/Kolkata"})
+
+    def test_sends_once_per_day_at_local_time_and_respects_pause(self):
+        from repeatless import schedules
+        schedule = self.create().json()
+        self.assertEqual(schedule["to"], "friend@example.com")
+        before = datetime(2030, 1, 10, 13, 29, tzinfo=timezone.utc)  # 18:59 IST, after any real creation date
+        at = datetime(2030, 1, 10, 13, 30, tzinfo=timezone.utc)  # 19:00 IST
+        with mock.patch.object(connectors, "send_email") as send:
+            self.assertEqual(schedules.run_due(self.engine, before), [])
+            runs = schedules.run_due(self.engine, at)
+            schedules.run_due(self.engine, at + timedelta(hours=2))  # Same local day: no second email.
+        self.assertEqual((send.call_count, runs[0]["status"]), (1, "completed"))
+        self.assertEqual(send.call_args.args[1], "friend@example.com")
+        self.client.patch("/api/workspace", json={"paused": True})
+        with mock.patch.object(connectors, "send_email") as send:
+            schedules.run_due(self.engine, at + timedelta(days=1))
+        send.assert_not_called()
+        self.client.patch("/api/workspace", json={"paused": False})
+        with mock.patch.object(connectors, "send_email", side_effect=RuntimeError("quota")):
+            failed = schedules.run_due(self.engine, at + timedelta(days=2))
+        self.assertEqual(failed[0]["status"], "failed")
+        self.assertIn("quota", failed[0]["result"])
+
+    def test_validation_and_gmail_required(self):
+        bad = self.client.post("/api/schedules", json={"to": "not-an-email", "time": "19:00", "timezone": "Asia/Kolkata"})
+        self.assertEqual(bad.status_code, 422)
+        self.assertEqual(self.create(time="25:00").status_code, 422)
+        with self.engine.begin() as conn:
+            conn.execute(__import__("repeatless.database", fromlist=["credentials"]).credentials.delete())
+        self.assertEqual(self.create().status_code, 409)
