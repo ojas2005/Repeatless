@@ -18,7 +18,7 @@ from sqlalchemy import delete, insert, select, update
 from . import connectors, drafting
 from . import database as db
 from .backtest import backtest
-from .miner import mine
+from .miner import mine, mine_daily
 from .models import Event
 from .recipes import validate_recipe
 from .seed import generate_history
@@ -107,6 +107,8 @@ def draft_missing(engine):
 
 def title_for(pattern):
     actions = pattern.recipe["actions"]
+    if pattern.recipe["trigger"]["app"] == "schedule":
+        return pattern.name[0].upper() + pattern.name[1:]
     if any(a["op"] == "forward" for a in actions):
         return "Keep invoices moving"
     if any(a["op"] == "create_event" for a in actions):
@@ -120,7 +122,7 @@ def title_for(pattern):
 
 def get_patterns(conn):
     history = load_events(conn)
-    return history, mine(history)
+    return history, mine(history) + mine_daily(history, datetime.now().astimezone().tzinfo)
 
 
 def reconcile(conn):
@@ -144,13 +146,13 @@ def describe(conn, pattern, history):
     by_id = {e.id: e.to_dict() for e in history}
     live = any(by_id[id]["features"].get("live") for id in pattern.trigger_event_ids)
     draft = conn.execute(select(db.drafts.c.data).where(db.drafts.c.id == pattern.id)).scalar_one_or_none()
-    name = draft["name"] if draft else pattern.name.capitalize() if live else title_for(pattern)
+    name = draft["name"] if draft else title_for(pattern) if not live or spec["trigger"]["app"] == "schedule" else pattern.name.capitalize()
     return {**pattern.to_dict(), "name": name, "recipe": spec, "live": live,
             "explanation": draft["explanation"] if draft else None,
             "version": record["version"], "status": record["status"], "backtest": result,
             "apps": list(dict.fromkeys([spec["trigger"]["app"]] + [a["app"] for a in spec["actions"]])),
             "evidence": [[by_id[id] for id in row] for row in pattern.evidence],
-            "wrong_fire_events": [by_id[id] for id in result["wrong_fire_event_ids"]],
+            "wrong_fire_events": [by_id[id] for id in result["wrong_fire_event_ids"] if id in by_id],
             "draft_source": "gpt" if draft else "deterministic", "draft_model": draft and draft["model"]}
 
 
@@ -170,7 +172,6 @@ def poll(app, seconds):
             with app.state.engine.begin() as conn:
                 if not connectors.live_apps(conn):
                     continue
-            app.state.run_schedules()
             app.state.sync()
         except Exception as error:
             log.warning("Background sync failed: %s", error)
@@ -220,7 +221,6 @@ def create_app(engine=None):
                                      "oauth_configured": connectors.configured(id), "scopes": connectors.SCOPE_TEXT[id],
                                      "event_count": sum(e.app == id for e in history)} for id, info in APP_INFO.items()],
                     "estimated_minutes": round(sum(p["backtest"]["minutes_saved"] for p in items), 1),
-                    "schedules": schedules.load(conn),
                     "runs": sorted(conn.execute(select(db.runs.c.data)).scalars(), key=lambda r: r["created_at"], reverse=True)}
 
     @app.get("/api/patterns/{pattern_id}")
@@ -322,9 +322,7 @@ def create_app(engine=None):
         return {"connected": app_id, "mode": "demo"}
 
     from .execution import install_routes
-    from . import schedules
     install_routes(app, engine)
-    schedules.install_routes(app, engine)
     frontend = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     if frontend.exists():
         app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")

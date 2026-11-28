@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Any, Dict
 import re
 
-APPS = {"gmail", "calendar", "slack"}
+APPS = {"gmail", "calendar", "slack", "schedule"}  # "schedule" is the clock that fires daily recipes
 
 
 def subject_template(subject: str) -> str:

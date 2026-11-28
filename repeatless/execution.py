@@ -65,6 +65,23 @@ def propose(conn, pattern, history, record, event, mode):
     return run
 
 
+def clock_event(user_id, spec, day, tz):
+    """The synthetic trigger for one scheduled day of a daily recipe."""
+    hour, minute = map(int, spec["trigger"]["filter"]["time"].split(":"))
+    at = datetime.combine(day, datetime.min.time(), tz).replace(hour=hour, minute=minute)
+    return Event(f"schedule:{day}", user_id, "me", "schedule", "daily", f"schedule:{day}", at,
+                 {**spec["trigger"]["filter"], "live": True})
+
+
+def local_now():
+    return datetime.now().astimezone()
+
+
+def due_today(spec, now):
+    rule, time = spec["trigger"]["filter"]["days"], spec["trigger"]["filter"]["time"]
+    return (rule == "daily" or now.weekday() < 5) and now.strftime("%H:%M") >= time
+
+
 def install_routes(app, engine):
     def lock_pending(conn, run_id):
         row = conn.execute(select(db.runs).where(db.runs.c.id == run_id).with_for_update()).mappings().first()
@@ -119,10 +136,11 @@ def install_routes(app, engine):
         for app_id in apps:
             fetched += connectors.fetch(app_id, tokens[app_id], days=2)
         auto, proposals = [], 0
+        local = local_now()
         with engine.begin() as conn:
             fresh = insert_events(conn, fetched)
             reconcile(conn)
-            if read_setting(conn, "workspace")["paused"] or not fresh:
+            if read_setting(conn, "workspace")["paused"]:
                 return {"new_events": len(fresh), "proposals": 0}
             history, patterns = get_patterns(conn)
             for record in conn.execute(select(db.recipes).where(db.recipes.c.status.in_(("shadow", "live")))).mappings().all():
@@ -131,7 +149,10 @@ def install_routes(app, engine):
                     continue
                 apps_needed = {a["app"] for a in record["spec"]["actions"]}
                 mode = "live" if apps_needed <= apps else "demo"
-                for event in fresh:
+                candidates = fresh
+                if record["spec"]["trigger"]["app"] == "schedule":  # The clock is the trigger; one run per day.
+                    candidates = [clock_event(pattern.user_id, record["spec"], local.date(), local.tzinfo)] if due_today(record["spec"], local) else []
+                for event in candidates:
                     if event.features.get("live") and matches(event, record["spec"]):
                         run = propose(conn, pattern, history, record, event, mode)
                         proposals += 1
@@ -187,6 +208,12 @@ def install_routes(app, engine):
                 if record["status"] not in ("shadow", "live") or record["version"] != body.version:
                     raise HTTPException(409, "Approve the current recipe in shadow mode first.")
                 event = next((e for e in history if e.id == body.event_id), None)
+                if event is None and body.event_id.startswith("schedule:") and record["spec"]["trigger"]["app"] == "schedule":
+                    try:
+                        day = datetime.fromisoformat(body.event_id.split(":", 1)[1]).date()
+                    except ValueError:
+                        raise HTTPException(422, "Unknown scheduled day.")
+                    event = clock_event(pattern.user_id, record["spec"], day, datetime.now().astimezone().tzinfo)
                 if event is None or not matches(event, record["spec"]):
                     raise HTTPException(422, "This event does not match the recipe.")
                 return propose(conn, pattern, history, record, event, "demo")  # Replays never touch real accounts.
@@ -218,21 +245,21 @@ def install_routes(app, engine):
                 if run["status"] != "completed" and not (run["status"] == "failed" and run.get("action_results")):
                     raise HTTPException(409, "Only completed runs can be undone.")
                 if run["mode"] != "live":
-                    reversible = [a for a in run["actions"] if a["op"] != "forward"]
+                    reversible = [a for a in run["actions"] if a["op"] not in ("forward", "send_email")]
                     if not reversible:
-                        raise HTTPException(409, "Forwarded messages cannot be recalled.")
+                        raise HTTPException(409, "Sent and forwarded emails cannot be recalled.")
                     partial = len(reversible) != len(run["actions"])
                     run.update(status="partially_undone" if partial else "undone",
-                               result="Reversible actions undone in simulation." + (" Forwarded messages cannot be recalled." if partial else ""))
+                               result="Reversible actions undone in simulation." + (" Sent and forwarded emails cannot be recalled." if partial else ""))
                     return save(conn, run)
                 undoable = [(a, r) for a, r in zip(run["actions"], run["action_results"]) if r["status"] == "done" and r["undo"]]
                 if not undoable:
-                    raise HTTPException(409, "Nothing here can be undone. Forwarded messages cannot be recalled.")
+                    raise HTTPException(409, "Nothing here can be undone. Sent and forwarded emails cannot be recalled.")
                 for action, result in undoable:
                     connectors.undo(conn, action, result["undo"])
                     result["status"] = "undone"
                 kept = any(r["status"] == "done" for r in run["action_results"])
                 run.update(status="partially_undone" if kept else "undone",
-                           result="Undone on your real accounts." + (" Forwarded messages cannot be recalled." if kept else ""))
+                           result="Undone on your real accounts." + (" Sent and forwarded emails cannot be recalled." if kept else ""))
                 return save(conn, run)
         return run_live(run_id)

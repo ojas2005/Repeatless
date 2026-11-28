@@ -110,41 +110,54 @@ class LiveExecutionTests(ApiFixture):
         execute.assert_not_called()
 
 
-class ScheduleTests(ApiFixture):
-    def setUp(self):
-        super().setUp()
+
+class DailyHabitTests(ApiFixture):
+    def test_sent_mail_becomes_send_email_action(self):
+        events = connectors.gmail_events([message("s1", 0, ["SENT"], sender="me@example.com", subject="Daily update", to="Lead <lead@example.com>")], {})
+        self.assertEqual([(e.verb, e.features["to"], e.features["subject"]) for e in events], [("send_email", "lead@example.com", "Daily update")])
+
+    def test_miner_finds_daily_and_weekday_habits(self):
+        from repeatless.miner import mine_daily
+        from repeatless.seed import generate_history
+        daily = mine_daily(generate_history()[0], timezone.utc)
+        self.assertEqual([(p.recipe["trigger"]["filter"], p.support_count) for p in daily], [({"time": "13:30", "days": "daily"}, 18)])
+        monday = datetime(2026, 11, 2, 9, 0, tzinfo=timezone.utc)
+        posts = [Event(f"p{d}", "demo", "me", "slack", "post_message", f"p{d}", monday + timedelta(days=d, minutes=d),
+                       {"channel": "#team", "text": "Standup notes"}) for w in range(3) for d in range(w * 7, w * 7 + 5)]
+        weekday = mine_daily(posts, timezone.utc)
+        self.assertEqual(weekday[0].recipe["trigger"]["filter"]["days"], "weekdays")
+        self.assertEqual(weekday[0].recipe["actions"], [{"app": "slack", "op": "post_message", "channel": "#team", "text": "Standup notes"}])
+
+    def test_clock_proposes_once_per_day_sends_on_confirm_and_respects_pause(self):
+        from repeatless import execution
         with self.engine.begin() as conn:
             connectors.save_token(conn, "gmail", {"access_token": "test", "refresh_token": "test", "expires_at": 9e12})
+        p = next(p for p in self.client.get("/api/workspace").json()["patterns"] if p["recipe"]["trigger"]["app"] == "schedule")
+        self.assertEqual(p["backtest"]["wrong_fires"], 2)
+        self.client.post(f"/api/patterns/{p['id']}/approve", json={"version": 1, "acknowledge_wrong_fires": True})
+        hour, minute = map(int, p["recipe"]["trigger"]["filter"]["time"].split(":"))
+        due = datetime.now().astimezone().replace(hour=hour, minute=minute) + timedelta(minutes=1)
 
-    def create(self, time="19:00"):
-        return self.client.post("/api/schedules", json={"to": "Friend@Example.com", "time": time, "timezone": "Asia/Kolkata"})
+        def sync(at):
+            with mock.patch.object(execution, "local_now", return_value=at), mock.patch.object(connectors, "fetch", return_value=[]):
+                self.client.post("/api/sync")
+            return [r for r in self.client.get("/api/workspace").json()["runs"] if r["recipe_id"] == p["id"]]
 
-    def test_sends_once_per_day_at_local_time_and_respects_pause(self):
-        from repeatless import schedules
-        schedule = self.create().json()
-        self.assertEqual(schedule["to"], "friend@example.com")
-        before = datetime(2030, 1, 10, 13, 29, tzinfo=timezone.utc)  # 18:59 IST, after any real creation date
-        at = datetime(2030, 1, 10, 13, 30, tzinfo=timezone.utc)  # 19:00 IST
+        self.assertEqual(sync(due - timedelta(minutes=2)), [])
+        self.assertEqual(len(sync(due)), 1)
+        runs = sync(due + timedelta(hours=1))
+        self.assertEqual([(r["status"], r["mode"]) for r in runs], [("pending", "live")])
         with mock.patch.object(connectors, "send_email") as send:
-            self.assertEqual(schedules.run_due(self.engine, before), [])
-            runs = schedules.run_due(self.engine, at)
-            schedules.run_due(self.engine, at + timedelta(hours=2))  # Same local day: no second email.
-        self.assertEqual((send.call_count, runs[0]["status"]), (1, "completed"))
-        self.assertEqual(send.call_args.args[1], "friend@example.com")
+            done = self.client.post(f"/api/runs/{runs[0]['id']}/confirm").json()
+        self.assertEqual(done["status"], "completed")
+        self.assertEqual(send.call_args.args[1:3], ("lead@example.com", "Daily update"))
         self.client.patch("/api/workspace", json={"paused": True})
-        with mock.patch.object(connectors, "send_email") as send:
-            schedules.run_due(self.engine, at + timedelta(days=1))
-        send.assert_not_called()
-        self.client.patch("/api/workspace", json={"paused": False})
-        with mock.patch.object(connectors, "send_email", side_effect=RuntimeError("quota")):
-            failed = schedules.run_due(self.engine, at + timedelta(days=2))
-        self.assertEqual(failed[0]["status"], "failed")
-        self.assertIn("quota", failed[0]["result"])
+        self.assertEqual(len(sync(due + timedelta(days=1))), 1)
 
-    def test_validation_and_gmail_required(self):
-        bad = self.client.post("/api/schedules", json={"to": "not-an-email", "time": "19:00", "timezone": "Asia/Kolkata"})
-        self.assertEqual(bad.status_code, 422)
-        self.assertEqual(self.create(time="25:00").status_code, 422)
-        with self.engine.begin() as conn:
-            conn.execute(__import__("repeatless.database", fromlist=["credentials"]).credentials.delete())
-        self.assertEqual(self.create().status_code, 409)
+    def test_replay_of_scheduled_day_is_simulated(self):
+        p = next(p for p in self.client.get("/api/workspace").json()["patterns"] if p["recipe"]["trigger"]["app"] == "schedule")
+        self.client.post(f"/api/patterns/{p['id']}/approve", json={"version": 1, "acknowledge_wrong_fires": True})
+        run = self.client.post(f"/api/patterns/{p['id']}/simulate", json={"version": 1, "event_id": p["backtest"]["fired_event_ids"][0]}).json()
+        with mock.patch.object(connectors, "send_email") as send:
+            self.assertEqual(self.client.post(f"/api/runs/{run['id']}/confirm").json()["status"], "completed")
+        send.assert_not_called()

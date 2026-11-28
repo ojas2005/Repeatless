@@ -14,6 +14,7 @@ import {
   RotateCcw,
   ShieldCheck,
 } from "lucide-react";
+import { triggerText } from "../lib/format";
 import { AppIcon } from "./ui";
 
 export default function WorkflowPreview({ pattern }) {
@@ -26,13 +27,11 @@ export default function WorkflowPreview({ pattern }) {
   const nodes = [
     {
       app: pattern.recipe.trigger.app,
-      title:
-        pattern.recipe.trigger.app === "gmail"
-          ? "An email arrives"
-          : "A meeting ends",
+      title: triggerText(pattern.recipe.trigger),
       detail:
         pattern.recipe.trigger.filter.from_domain ||
-        pattern.recipe.trigger.filter.title,
+        pattern.recipe.trigger.filter.title ||
+        "Your usual time",
     },
     ...pattern.recipe.actions.map((a) => ({
       app: a.app,

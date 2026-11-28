@@ -191,6 +191,9 @@ def gmail_events(messages, label_names):
             if original and FORWARD_PREFIX.match(subject) and "@" in to:
                 events.append(live_event("gmail:" + m["id"], "gmail", "forward", original.object_key, at,
                                          {"to": to.lower(), "source_key": original.object_key}))
+            elif "@" in to and subject.strip():  # Sent mail: the daily-habit miner looks for these.
+                events.append(live_event("gmail:" + m["id"], "gmail", "send_email", m["id"], at,
+                                         {"to": to.lower(), "subject": subject[:300]}))
             continue
         sender = parseaddr(headers.get("from", ""))[1].lower()
         if "@" not in sender:
@@ -281,6 +284,9 @@ def execute(conn, action, trigger):
     """Perform one approved action. Returns undo information or None."""
     token = load_token(conn, action["app"])["access_token"]
     op = action["op"]
+    if action["app"] == "gmail" and op == "send_email":
+        send_email(conn, action["to"], action["subject"], "Sent by Repeatless on the daily schedule you approved.")
+        return None  # A sent email cannot be recalled.
     if action["app"] == "gmail":
         message_id = trigger.object_key
         if op == "add_label":

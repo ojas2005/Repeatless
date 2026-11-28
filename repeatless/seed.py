@@ -40,6 +40,18 @@ def generate_history():
                                     at + timedelta(minutes=step + 2), {**params, "source_key": key}))
         truth.append({"name": name, "positive_trigger_ids": positives, "trigger_ids": triggers,
                       "actions": actions, "would_fire": count, "matched": len(positives)})
+    # A clock habit: an email to the team lead around 13:30 UTC (19:00 IST) on 18 of the last 20 days.
+    habit = {"app": "gmail", "op": "send_email", "to": "lead@example.com", "subject": "Daily update"}
+    sent = []
+    for day in range(10, 30):
+        if day in (15, 22):
+            continue
+        key = f"daily-update-{day}"
+        events.append(Event(key, "demo", "demo@example.com", "gmail", "send_email", key,
+                            start + timedelta(days=day, hours=5, minutes=28 + day % 5), {"to": habit["to"], "subject": habit["subject"]}))
+        sent.append(key)
+    truth.append({"name": "daily_update", "positive_trigger_ids": sent, "trigger_ids": sent, "actions": [habit],
+                  "would_fire": 20, "matched": len(sent)})
     for day in range(30):
         for n in range(2):
             key = f"noise-{day}-{n}"

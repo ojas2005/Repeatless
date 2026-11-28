@@ -48,7 +48,7 @@ class ApiTests(ApiFixture):
         self.assertTrue(all(p["recipe"]["trigger"]["app"] != "gmail" for p in data["patterns"]))
         self.client.post("/api/connections/gmail/demo")
         self.client.post("/api/connections/gmail/demo")
-        self.assertEqual(self.client.get("/api/workspace").json()["event_count"], 192)
+        self.assertEqual(self.client.get("/api/workspace").json()["event_count"], 210)
 
     def test_pause_persists_across_app_restart(self):
         self.client.patch("/api/workspace", json={"paused": True})

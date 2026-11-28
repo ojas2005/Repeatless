@@ -18,7 +18,7 @@ npm --prefix frontend run build
 make serve
 ```
 
-Open **http://127.0.0.1:8000**. FastAPI serves the built React app and API from the same origin. The first startup imports 192 synthetic events automatically. SQLite saves demo edits and run history in ignored `.local/repeatless.db`. Restarting preserves your work.
+Open **http://127.0.0.1:8000**. FastAPI serves the built React app and API from the same origin. The first startup imports 210 synthetic events automatically. SQLite saves demo edits and run history in ignored `.local/repeatless.db`. Restarting preserves your work.
 
 For frontend development, run `make serve` and `npm --prefix frontend run dev` in separate terminals, then use the Vite URL. Vite proxies `/api` to port 8000. After rebuilding frontend assets, reload the browser; restart the API after Python changes.
 
@@ -109,13 +109,13 @@ Run `make eval` to reproduce these results. This evaluates synthetic fixtures, n
 
 | Metric | Result |
 | --- | --- |
-| Events | 192 |
-| Planted patterns found | 5 of 5 |
-| Suggestions | 5 |
+| Events | 210 |
+| Planted patterns found | 6 of 6 |
+| Suggestions | 6 |
 | Precision / recall | 100% / 100% |
-| Backtests matching fixture ground truth | 5 of 5 |
+| Backtests matching fixture ground truth | 6 of 6 |
 
-The invoice pattern fires 12 times, matches 11 historical sequences, and has 1 wrong fire. A structured `not_in` sender condition removes that wrong fire; the tests cover this refinement. Savings use fixed per-action estimates and credit only historical matches. Misses count supplied positive examples skipped by recipe filters or conditions; unknown real-world misses cannot be inferred from this fixture.
+The daily-update habit (an email sent around 19:00 IST on 18 of 20 days) becomes a clock-triggered recipe with 2 wrong fires. The invoice pattern fires 12 times, matches 11 historical sequences, and has 1 wrong fire. A structured `not_in` sender condition removes that wrong fire; the tests cover this refinement. Savings use fixed per-action estimates and credit only historical matches. Misses count supplied positive examples skipped by recipe filters or conditions; unknown real-world misses cannot be inferred from this fixture.
 
 ## Current boundaries
 
@@ -142,7 +142,7 @@ The miner groups complete ordered chains and requires 80% consistency by default
 ## Verification
 
 - 21 tests pass across mining, validation, backtesting, persistence and approval/simulation safeguards.
-- The seeded eval finds all 5 patterns with 100% precision/recall on that fixture.
+- The seeded eval finds all 6 patterns (5 event-triggered, 1 daily habit) with 100% precision/recall on that fixture.
 - Production Vite build passes; Docker Compose configuration parses successfully.
 - Browser-checked: evidence inspection, sender exclusion/backtest, shadow approval, replay, confirmation, pause/resume and partial undo. Desktop and narrow layouts were visually inspected.
 

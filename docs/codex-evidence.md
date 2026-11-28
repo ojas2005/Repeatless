@@ -27,7 +27,7 @@ Model and effort choices: gpt-6-sol at high effort for requirements and planning
 | Build: approval | Shadow simulation, run history, pause | `4ad6bd4`, PR #3 |
 | Build: web app | React/Vite discovery and approval UI | `7bf8d2f`, PR #4, `docs/app-preview.jpg` |
 | Design iteration | Palette and motion redesign, interactive previews, navigation and themes | PRs #5, #6, #8; `docs/navigation-themes.md` |
-| Test and evaluate | Unit tests, seeded eval (5/5 patterns, 100% precision/recall), CI gate | `tests/`, `make eval`, `.github/workflows/ci.yml` |
+| Test and evaluate | Unit tests, seeded eval (6/6 patterns, 100% precision/recall), CI gate | `tests/`, `make eval`, `.github/workflows/ci.yml` |
 | Review | Codex automatic review of agent actions | Guardian review sessions |
 | Ship | Dockerfile and Compose | `Dockerfile`, `compose.yaml` |
 | Automate | OAuth connectors, GPT drafting, live approval-gated execution | PR #7; see "Other tools" |
