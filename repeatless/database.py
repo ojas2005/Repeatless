@@ -10,6 +10,7 @@ recipes = Table("recipes", metadata, Column("id", String, primary_key=True), Col
 settings = Table("settings", metadata, Column("id", String, primary_key=True), Column("data", JSON, nullable=False))
 credentials = Table("credentials", metadata, Column("id", String, primary_key=True), Column("data", String, nullable=False))  # Fernet ciphertext
 drafts = Table("drafts", metadata, Column("id", String, primary_key=True), Column("data", JSON, nullable=False))
+assistant_proposals = Table("assistant_proposals", metadata, Column("id", String, primary_key=True), Column("data", JSON, nullable=False))
 runs = Table("runs", metadata, Column("id", String, primary_key=True), Column("recipe_id", String, nullable=False), Column("data", JSON, nullable=False))
 
 

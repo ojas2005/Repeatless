@@ -230,14 +230,21 @@ const copy = {
     "Every proposed and completed run. Confirm, dismiss or undo from here.",
   Connections: "The apps Repeatless reads activity from.",
 };
-export function PageTitle({ view }) {
+export function PageTitle({ view, onCreate }) {
   return (
     <BlurFade className="page-title">
       <div>
         <h1>{view}</h1>
         <p>{copy[view]}</p>
       </div>
-      {view === "Discover" && <span className="date-range">Last 30 days</span>}
+      <div className="page-actions">
+        {view === "Discover" && (
+          <span className="date-range">Last 30 days</span>
+        )}
+        <button className="button primary" onClick={onCreate}>
+          Create with chat <IdentityIcon name="automations" size={18} />
+        </button>
+      </div>
     </BlurFade>
   );
 }

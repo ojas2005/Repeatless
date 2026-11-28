@@ -63,7 +63,14 @@ export default function PatternDetail({
             <div className="detail-meta">
               <Status value={pattern.status} />
               <span>Version {pattern.version}</span>
-              <span>{pattern.support_count} observed repetitions</span>
+              {pattern.schedule_timezone && (
+                <span>Timezone: {pattern.schedule_timezone}</span>
+              )}
+              <span>
+                {pattern.source === "assistant"
+                  ? "Created from chat"
+                  : `${pattern.support_count} observed repetitions`}
+              </span>
             </div>
           </div>
           <Tabs.Root
@@ -239,6 +246,13 @@ export default function PatternDetail({
               </Tabs.Content>
               <Tabs.Content value="Evidence" className="tab-panel">
                 <h3>The activity behind this pattern</h3>
+                {pattern.source === "assistant" && (
+                  <p className="muted">
+                    Created from chat, with no mined evidence. The backtest
+                    compares this recipe with stored history; zero misses does
+                    not establish completeness.
+                  </p>
+                )}
                 <p className="muted">
                   {pattern.live
                     ? "Activity from your connected apps."

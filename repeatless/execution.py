@@ -15,6 +15,7 @@ from sqlalchemy import insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from . import connectors
+from .assistant import capabilities, ensure_capabilities, UnsafeDraft
 from . import database as db
 from .api import StrictBody, describe, find_pattern, get_patterns, insert_events, read_setting, reconcile
 from .models import Event
@@ -98,6 +99,12 @@ def install_routes(app, engine):
         if run["status"] != "pending":
             raise HTTPException(409, "This run is no longer awaiting confirmation.")
         validate_recipe(recipe["spec"])
+        metadata = conn.execute(select(db.drafts.c.data).where(db.drafts.c.id == recipe["id"])).scalar_one_or_none()
+        if (metadata or {}).get("source") == "assistant":
+            try:
+                ensure_capabilities(recipe["spec"], capabilities(conn))
+            except UnsafeDraft as error:
+                raise HTTPException(409, str(error))
 
     def run_live(run_id):
         """Mark executing first so a crash can never send the same action twice."""
@@ -147,6 +154,11 @@ def install_routes(app, engine):
                 pattern = next((p for p in patterns if p.id == record["id"]), None)
                 if pattern is None:
                     continue
+                if getattr(pattern, "source", None) == "assistant":
+                    try:
+                        ensure_capabilities(record["spec"], capabilities(conn))
+                    except UnsafeDraft:
+                        continue
                 apps_needed = {a["app"] for a in record["spec"]["actions"]}
                 mode = "live" if apps_needed <= apps else "demo"
                 candidates = fresh
@@ -181,10 +193,15 @@ def install_routes(app, engine):
                 raise HTTPException(409, "Recipe changed. Review its current version.")
             if detail["backtest"]["wrong_fires"] and not body.acknowledge_wrong_fires:
                 raise HTTPException(409, "Acknowledge the wrong fires or refine this recipe before approval.")
+            if detail.get("source") == "assistant":
+                try:
+                    ensure_capabilities(detail["recipe"], capabilities(conn))
+                except UnsafeDraft as error:
+                    raise HTTPException(409, str(error))
             if body.mode == "live":
                 if detail["status"] not in ("shadow", "live"):
                     raise HTTPException(409, "Run this recipe in shadow mode before switching it to live.")
-                if not set(detail["apps"]) <= connectors.live_apps(conn):
+                if not (set(detail["apps"]) - {"schedule"}) <= connectors.live_apps(conn):
                     raise HTTPException(409, "Connect every app this recipe uses with your real account first.")
             changed = conn.execute(update(db.recipes).where(db.recipes.c.id == pattern_id, db.recipes.c.version == body.version).values(status=body.mode))
             if changed.rowcount != 1:

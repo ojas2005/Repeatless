@@ -90,6 +90,8 @@ def load_token(conn, app, refresh=True):
             "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
             "refresh_token": token["refresh_token"], "grant_type": "refresh_token"})
         token.update(access_token=fresh["access_token"], expires_at=time.time() + fresh["expires_in"])
+        if fresh.get("scope"):  # Legacy tokens gain grant metadata here; without it, chat permissions stay closed.
+            token["scope"] = fresh["scope"]
         save_token(conn, app, token)
     return token
 
@@ -136,14 +138,14 @@ def exchange(app, code):
         data = request("POST", SLACK + "oauth.v2.access", data={
             "client_id": os.environ["SLACK_CLIENT_ID"], "client_secret": os.environ["SLACK_CLIENT_SECRET"],
             "code": code, "redirect_uri": redirect})
-        return {"access_token": data["authed_user"]["access_token"], "team": data.get("team", {}).get("name")}
+        return {"access_token": data["authed_user"]["access_token"], "team": data.get("team", {}).get("name"), "scope": data["authed_user"].get("scope", "")}
     data = request("POST", GOOGLE_TOKEN, data={
         "client_id": os.environ["GOOGLE_CLIENT_ID"], "client_secret": os.environ["GOOGLE_CLIENT_SECRET"],
         "code": code, "redirect_uri": redirect, "grant_type": "authorization_code"})
     if "refresh_token" not in data:
         raise RuntimeError("Google did not return a refresh token. Remove Repeatless from your Google account access and reconnect.")
     return {"access_token": data["access_token"], "refresh_token": data["refresh_token"],
-            "expires_at": time.time() + data["expires_in"]}
+            "expires_at": time.time() + data["expires_in"], "scope": data.get("scope", "")}
 
 
 def revoke(app, token):
@@ -336,3 +338,9 @@ def undo(conn, action, info):
         request("DELETE", f"{CALENDAR}/events/{info['event_id']}", token)
     else:
         request("POST", SLACK + "chat.delete", token, json={"channel": info["channel"], "ts": info["ts"]})
+
+
+def granted_scopes(conn, app):
+    """Expose scope names only. Missing legacy grant metadata fails closed; reconnect to refresh it."""
+    token = load_token(conn, app, refresh=False)
+    return set((token or {}).get("scope", "").replace(",", " ").split())
