@@ -165,13 +165,12 @@ def find_pattern(conn, pattern_id):
 
 
 def poll(app, seconds):
-    """FR-04 shortcut: poll connected accounts instead of Pub/Sub and Events API push."""
+    """FR-04 shortcut: poll connected accounts instead of Pub/Sub and Events API push.
+
+    Runs in demo mode too, so the clock still fires daily recipes (as simulations)."""
     while True:
         time.sleep(seconds)
         try:
-            with app.state.engine.begin() as conn:
-                if not connectors.live_apps(conn):
-                    continue
             app.state.sync()
         except Exception as error:
             log.warning("Background sync failed: %s", error)

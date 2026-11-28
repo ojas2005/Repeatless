@@ -175,7 +175,7 @@ export function RunHistory({
                     {run.trigger_event_id.startsWith("schedule:")
                       ? run.mode === "live"
                         ? "Scheduled"
-                        : "Scheduled replay"
+                        : "Scheduled · simulated"
                       : run.mode === "live"
                         ? "Live activity"
                         : "Historical replay"}
@@ -228,21 +228,24 @@ export function RunHistory({
                       </button>
                     </>
                   )}
-                  {run.status === "completed" && (
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() =>
-                        act(
-                          () => request(`/runs/${run.id}/undo`, "POST"),
-                          "Undo result saved.",
-                        )
-                      }
-                    >
-                      <RotateCcw size={14} />
-                      Undo reversible actions
-                    </button>
-                  )}
+                  {run.status === "completed" &&
+                    run.actions.some(
+                      (a) => !["forward", "send_email"].includes(a.op),
+                    ) && (
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() =>
+                          act(
+                            () => request(`/runs/${run.id}/undo`, "POST"),
+                            "Undo result saved.",
+                          )
+                        }
+                      >
+                        <RotateCcw size={14} />
+                        Undo reversible actions
+                      </button>
+                    )}
                 </div>
               </div>
             </motion.article>
