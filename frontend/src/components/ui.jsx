@@ -68,6 +68,7 @@ export function AppFlow({ apps }) {
     </div>
   );
 }
+const sentence = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 export function Status({ value }) {
   return (
     <span className={`status ${value}`}>
@@ -77,7 +78,7 @@ export function Status({ value }) {
           ? "History available"
           : value === "disconnected"
             ? "No history"
-            : value.replaceAll("_", " ")}
+            : sentence(value.replaceAll("_", " "))}
     </span>
   );
 }

@@ -4,10 +4,10 @@ import { IdentityIcon, OrbitArtwork } from "./Identity";
 import { ArrowUpRight, ChevronRight, Pause, Play } from "lucide-react";
 
 const navigation = [
-  ["Discover", "discover", "Find your next flow"],
-  ["Automations", "automations", "Put routines to work"],
-  ["Run history", "history", "Follow every action"],
-  ["Connections", "connections", "Bring your tools together"],
+  ["Discover", "discover"],
+  ["Automations", "automations"],
+  ["Run history", "history"],
+  ["Connections", "connections"],
 ];
 export function Sidebar({
   view,
@@ -37,12 +37,8 @@ export function Sidebar({
           repeatless<span className="brand-period">/</span>
         </span>
       </a>
-      <div className="navigation-label">
-        <span>WORKSPACE</span>
-        <span>01 — 04</span>
-      </div>
       <nav aria-label="Main navigation">
-        {navigation.map(([item, icon, description], index) => (
+        {navigation.map(([item, icon]) => (
           <button
             key={item}
             aria-label={item}
@@ -61,14 +57,11 @@ export function Sidebar({
             <IdentityIcon name={icon} size={27} />
             <span className="nav-copy">
               <strong>{item}</strong>
-              <small>{description}</small>
             </span>
             {item === "Discover" ? (
               <b>{data?.patterns.length || 0}</b>
-            ) : item === "Run history" && pending > 0 ? (
-              <b>{pending}</b>
             ) : (
-              <span className="nav-number">0{index + 1}</span>
+              item === "Run history" && pending > 0 && <b>{pending}</b>
             )}
           </button>
         ))}
