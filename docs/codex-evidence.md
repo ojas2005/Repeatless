@@ -14,9 +14,10 @@ Sources: local Codex session logs (`~/.codex/sessions`, model and reasoning effo
 | 28 Nov 15:26–15:33 | Same thread: new navigation, sidebar and colour palette | gpt-6-astra | high | Navigation shell, Light/Dark/Auto themes, SVG icons (part of PR #8) |
 | 28 Nov 22:50–23:03 | Same thread: create automations from chat | gpt-6-astra | high | Plan, assistant backend and safety gate, chat panel, 13 new tests, mobile browser check (PR #15; turn interrupted before its commit) |
 | 29 Nov 04:17–04:24 | Same thread: redesign the layout, logo, sidebar, top bar and palette with the Taste skill | gpt-6-astra | high | Installed the Taste skill, cool-grey-cobalt palette, Outfit and DM Mono, new logo, sidebar and top bar, `workspace.css` (PR #18; stopped at the usage limit before its browser check and commit) |
+| 1 Dec 22:54 | Record the v1.0.0 release in the evidence pack (CLI) | gpt-6-astra | low | This pull request; the 22:53 attempt stopped at the sandbox before any change; this session completed the update |
 | 27 Nov 12:27, 13:54, 18:19; 28 Nov 13:12, 15:30, 17:33, 22:59–23:03; 29 Nov 04:19 | Guardian review (automatic approval review) | codex-auto-review | low | Reviews of agent actions |
 
-Model and effort choices: gpt-6-sol at high effort for requirements and planning, where reasoning about scope mattered most; gpt-6-astra at high effort for implementation; the lightweight codex-auto-review model at low effort for routine approval reviews of agent actions.
+Model and effort choices: gpt-6-sol at high effort for requirements and planning, where reasoning about scope mattered most; gpt-6-astra at high effort for implementation; the lightweight codex-auto-review model at low effort for routine approval reviews of agent actions; low effort is used for documentation-only updates.
 
 ## Lifecycle coverage
 
@@ -32,8 +33,20 @@ Model and effort choices: gpt-6-sol at high effort for requirements and planning
 | Design iteration | Palette and motion redesign, interactive previews, navigation and themes, template clean-up, Taste skill redesign | PRs #5, #6, #8, #16, #18; `docs/navigation-themes.md` |
 | Test and evaluate | 46 unit tests with fakes and synthetic data, seeded eval (6/6 patterns, 100% precision/recall), end-to-end browser checks, CI gate | `tests/`, `make eval`, PR #14, `.github/workflows/ci.yml` |
 | Review | Codex automatic review of agent actions | Guardian review sessions |
-| Ship | Dockerfile and Compose; a version tag publishes a Docker image for amd64 and arm64 and a Python-only download | `Dockerfile`, `compose.yaml`, `.github/workflows/release.yml`, PR #20 |
+| Ship | Dockerfile and Compose; a version tag publishes a Docker image for amd64 and arm64 and a Python-only download | `Dockerfile`, `compose.yaml`, `.github/workflows/release.yml`, PR #20, [v1.0.0 release](https://github.com/ojas2005/Repeatless/releases/tag/v1.0.0), [workflow run 46694212063](https://github.com/ojas2005/Repeatless/actions/runs/46694212063) |
 | Automate | OAuth connectors, GPT drafting, live approval-gated execution, daily habit discovery | PRs #7, #11, #13; see "Other tools" |
+
+## Release
+
+The [v1.0.0 release](https://github.com/ojas2005/Repeatless/releases/tag/v1.0.0) provides a Docker image and the Python-only download [repeatless-v1.0.0.tar.gz](https://github.com/ojas2005/Repeatless/releases/download/v1.0.0/repeatless-v1.0.0.tar.gz).
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/ojas2005/repeatless:latest
+```
+
+Verified in this session with `gh release view v1.0.0` and `gh run view 46694212063`: the release URL and asset, and the successful [Release workflow run 46694212063](https://github.com/ojas2005/Repeatless/actions/runs/46694212063) for tag `v1.0.0`. Its `bundle` job ran tests, eval, the frontend build and Python-only packaging; its `publish` job published the multi-platform image and GitHub release.
+
+Verified outside this session: `ghcr.io/ojas2005/repeatless:1.0.0` (also tagged `latest`) and the download are readable without signing in. The published image was pulled and run for `linux/arm64` and `linux/amd64`; both served the demo with 210 events and 6 patterns. Docker was not re-run in this session.
 
 ## Other tools
 
