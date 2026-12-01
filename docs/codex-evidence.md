@@ -32,7 +32,7 @@ Model and effort choices: gpt-6-sol at high effort for requirements and planning
 | Design iteration | Palette and motion redesign, interactive previews, navigation and themes, template clean-up, Taste skill redesign | PRs #5, #6, #8, #16, #18; `docs/navigation-themes.md` |
 | Test and evaluate | 46 unit tests with fakes and synthetic data, seeded eval (6/6 patterns, 100% precision/recall), end-to-end browser checks, CI gate | `tests/`, `make eval`, PR #14, `.github/workflows/ci.yml` |
 | Review | Codex automatic review of agent actions | Guardian review sessions |
-| Ship | Dockerfile and Compose | `Dockerfile`, `compose.yaml` |
+| Ship | Dockerfile and Compose; a version tag publishes a Docker image for amd64 and arm64 and a Python-only download | `Dockerfile`, `compose.yaml`, `.github/workflows/release.yml`, PR #20 |
 | Automate | OAuth connectors, GPT drafting, live approval-gated execution, daily habit discovery | PRs #7, #11, #13; see "Other tools" |
 
 ## Other tools
@@ -46,4 +46,5 @@ Some work was done with another AI coding assistant rather than Codex:
 - Finishing Codex's interrupted chat-automations turn (PR #15): code review, a browser test with a fake model, recording granted scopes on token refresh so existing connections gain chat permissions, a proposal-card fix, the final checks and the commit.
 - A UI pass following interface-design and web-interface guidelines (PR #16): sidebar labels and numbers, numbered step tiles, CSS title case and small status text.
 - Finishing Codex's redesign after it hit its usage limit (PR #18): browser checks in both themes at three widths, removing unused artwork and font packages, matching the browser theme colour, keeping the factual page descriptions and the commit.
+- The runnable release (PR #20): the tag-triggered release workflow, a non-root multi-platform image, the Python-only download, and the first run of the Docker image and the PostgreSQL Compose stack.
 - Publishing the repository, opening the pull requests and this evidence pack.

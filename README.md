@@ -6,7 +6,25 @@ Implementation follows the supplied Repeatless BRD and PRD. The current build ru
 
 ![Repeatless discovery screen](docs/app-preview.jpg)
 
-## Run the web app
+## Run the release
+
+Each [release](https://github.com/ojas2005/Repeatless/releases/latest) ships a Docker image for amd64 and arm64 and a prebuilt download that needs only Python. Both start on synthetic demo data. Without credentials no account can be connected and every run is a simulation, so nothing is sent.
+
+```sh
+docker run --rm -p 127.0.0.1:8000:8000 ghcr.io/ojas2005/repeatless:latest
+```
+
+Without Docker, download `repeatless-<version>.tar.gz` from the release, then:
+
+```sh
+tar xzf repeatless-<version>.tar.gz && cd repeatless-<version>
+python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
+make serve
+```
+
+Open **http://localhost:8000** and follow [Try the complete demo](#try-the-complete-demo). The container shows times in UTC; add `-e TZ=Asia/Kolkata` (or your zone) to `docker run` to change that, and `-e OPENAI_API_KEY=...` to turn on chat-created automations. The container keeps its data until it is removed; `--rm` removes it on exit. Pushing a `v*` tag runs `.github/workflows/release.yml`, which runs the tests and eval, then publishes the image and the download.
+
+## Run the web app from source
 
 Prerequisites: Python 3.9+ and Node 20.19+ (Node 24 tested).
 
@@ -28,7 +46,7 @@ Optional Docker Compose setup with PostgreSQL:
 docker compose up --build
 ```
 
-Compose binds the app to localhost and keeps PostgreSQL inside its network. Its fixed password is for this local demo only. The Compose configuration is validated; the container build and PostgreSQL runtime have not been exercised in this workspace. The verified local path uses SQLite. This is a single-user development workspace with no authentication; do not expose it publicly.
+Compose binds the app to localhost and keeps PostgreSQL inside its network. Its fixed password is for this local demo only. The Compose stack was run with Docker 29 on Apple Silicon: the 210 demo events load into PostgreSQL and the full review flow (exclude a sender, approve shadow mode, replay, confirm, undo) works. This is a single-user development workspace with no authentication; do not expose it publicly.
 
 ## Connect real accounts and GPT
 
@@ -153,9 +171,9 @@ The miner groups complete ordered chains and requires 80% consistency by default
 
 ## Verification
 
-- 21 tests pass across mining, validation, backtesting, persistence and approval/simulation safeguards.
+- 46 tests pass across mining, validation, backtesting, persistence, approval/simulation safeguards, live connectors (with fakes) and the chat assistant.
 - The seeded eval finds all 6 patterns (5 event-triggered, 1 daily habit) with 100% precision/recall on that fixture.
-- Production Vite build passes; Docker Compose configuration parses successfully.
+- Production Vite build passes. The Docker image and the PostgreSQL Compose stack were built and run; the review flow passed on PostgreSQL.
 - Browser-checked: evidence inspection, sender exclusion/backtest, shadow approval, replay, confirmation, pause/resume and partial undo. Desktop and narrow layouts were visually inspected.
 
 ## Built with Codex

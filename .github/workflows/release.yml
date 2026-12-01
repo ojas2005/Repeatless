@@ -1,0 +1,89 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  packages: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.lock
+      - run: make test
+      - run: make eval
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
+      - name: Package the prebuilt app (Python only, no Node needed)
+        run: |
+          name="repeatless-${GITHUB_REF_NAME}"
+          tar czf "$name.tar.gz" --exclude=__pycache__ --transform "s,^,$name/," \
+            repeatless frontend/dist requirements.lock Makefile README.md .env.example
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: repeatless-*.tar.gz
+  publish:
+    needs: bundle
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/repeatless
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: bundle
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          image="ghcr.io/${{ github.repository_owner }}/repeatless:${tag#v}"
+          cat > notes.md <<EOF
+          Runs on synthetic demo data. Without credentials no account can be connected, and every run is a simulation.
+
+          **Docker** (amd64 and arm64):
+
+          \`\`\`sh
+          docker run --rm -p 127.0.0.1:8000:8000 $image
+          \`\`\`
+
+          **Python 3.9+ only:** download \`repeatless-$tag.tar.gz\` below, then:
+
+          \`\`\`sh
+          tar xzf repeatless-$tag.tar.gz && cd repeatless-$tag
+          python3 -m venv .venv && .venv/bin/pip install -r requirements.lock
+          make serve
+          \`\`\`
+
+          Open http://localhost:8000 and follow "Try the complete demo" in the README.
+          EOF
+          gh release create "$tag" "repeatless-$tag.tar.gz" --title "Repeatless $tag" --notes-file notes.md --generate-notes
